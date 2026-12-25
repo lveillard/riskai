@@ -10,17 +10,19 @@ namespace RiskAI
         // Presentation only: keep a continuous bed beneath the transparent
         // shallows. Navigation still comes exclusively from the original WPM.
         public const float VisibleBedDepth=1.8f;
+        public const string ShorelineMeshName="Imported shoreline";
         static readonly Color[] GroundColors={new Color(.69f,.76f,.58f),new Color(.50f,.67f,.35f),new Color(.66f,.63f,.38f),new Color(.56f,.63f,.46f),new Color(.72f,.67f,.42f),new Color(.78f,.83f,.77f),new Color(.50f,.59f,.42f),new Color(.60f,.66f,.53f),new Color(.57f,.66f,.47f)};
         public static void Create(Transform root)
         {
             var data=MapLayout.Imported;
             ShoreAccess.BakeSurface(root);
             TerrainBiomes.Bake(root);
+            Shader.SetGlobalFloat("_RiskWaterLevel",data.waterSamples[0]);
             var resources=GeneratedResourceOwner.For(root);
             Material ground=Resources.Load<Material>("ImportedGround"),water=Resources.Load<Material>("ImportedWater");
-            const int chunk=32;
+            const int chunk=32;var buffers=new ShorelineBuffers(chunk);
             for(int z=0;z<data.height-1;z+=chunk)for(int x=0;x<data.width-1;x+=chunk)
-                CreateChunk(root,resources,data,x,z,Mathf.Min(chunk,data.width-1-x),Mathf.Min(chunk,data.height-1-z),ground);
+                CreateChunk(root,resources,data,x,z,Mathf.Min(chunk,data.width-1-x),Mathf.Min(chunk,data.height-1-z),ground,buffers);
             if(data.HasSourcePathing)CreateFineGroundNavigation(root,resources,data,ground);
             CreateWaterSurface(root,resources,data,water);
             CreateHorizonSkirt(root,resources,data,ground,water);
@@ -29,7 +31,7 @@ namespace RiskAI
             if(!data.HasSourcePathing)CreatePortPlatforms(root,data);
             CreateVegetation(root,data);
         }
-        static void CreateChunk(Transform root,GeneratedResourceOwner resources,ImportedMapData data,int sx,int sz,int nx,int nz,Material ground)
+        static void CreateChunk(Transform root,GeneratedResourceOwner resources,ImportedMapData data,int sx,int sz,int nx,int nz,Material ground,ShorelineBuffers buffers)
         {
             var vertices=new Vector3[(nx+1)*(nz+1)];var normals=new Vector3[vertices.Length];var colors=new Color[vertices.Length];
             // All three meshes share the bounded coastal vertex deformation;
@@ -38,7 +40,7 @@ namespace RiskAI
             var triangles=new List<int>(nx*nz*6);var walkable=new List<int>(nx*nz*6);
             // Outside the W3I playable rectangle the visual mesh extrudes the edge
             // terrain. Collision triangles only exist inside it, where both agree.
-            var visual=ImportedMapSkirt.For(data);
+            var visual=ImportedMapSkirt.For(data);var shoreline=ImportedShoreline.For(data);bool coast=false;
             for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++)
             {
                 int ix=sx+x,iz=sz+z,source=iz*data.width+ix,index=z*(nx+1)+x;
@@ -47,14 +49,16 @@ namespace RiskAI
                 normals[index]=TerrainNormal(data,visual,ix,iz);
                 colors[index]=GroundTint(visual.tile[source],wx,wz);
                 colors[index].a=ImportedLandscapeAugment.Enabled&&!ImportedMapSkirt.Outside(data,wx,wz)?ImportedLandscapeAugment.RockSnowWeightAt(data,wx,wz):0;
-                var coast=ShoreAccess.SurfaceWeights(wx,wz);
-                shoreBand[index]=new Vector3(ShoreAccess.ShoreBandWeight(wx,wz),coast.x,coast.y);
+                var weights=ShoreAccess.SurfaceWeights(wx,wz);
+                shoreBand[index]=new Vector3(ShoreAccess.ShoreBandWeight(wx,wz),weights.x,weights.y);
                 if(x==nx||z==nz)continue;
                 int b=index+nx+1;
                 // A water fragment must not alternate between a real bed and an
                 // absent bed at WPM/cell edges. Extend the existing visual mesh
                 // through shallow water, without adding collision or deep seabed.
-                if(HasVisualGroundCell(data,visual,ix,iz))AddQuad(triangles,index,b,index+1,b+1);
+                // Coastal cells are drawn by the smooth shoreline mesh instead.
+                if(shoreline.IsRefined(ix,iz))coast=true;
+                else if(HasVisualGroundCell(data,visual,ix,iz))AddQuad(triangles,index,b,index+1,b+1);
                 var center=(data.TerrainVertex(ix,iz)+data.TerrainVertex(ix+1,iz)+data.TerrainVertex(ix,iz+1)+data.TerrainVertex(ix+1,iz+1))*.25f;
                 if(data.HasSourcePathing?data.TerrainCellUsesCoarseNavigation(ix,iz):data.IsLand(center.x,center.y)&&data.InPlayable(center.x,center.y))
                     AddQuad(walkable,index,b,index+1,b+1);
@@ -63,6 +67,74 @@ namespace RiskAI
             var go=new GameObject("Terrain "+sx+","+sz);go.layer=MapLayout.TerrainLayer;go.transform.SetParent(root,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=ground;
             if(walkable.Count>0){var collision=resources.Track(new Mesh{name="Imported navigation chunk"});collision.vertices=vertices;collision.SetTriangles(walkable,0);collision.RecalculateBounds();go.AddComponent<MeshCollider>().sharedMesh=collision;}
+            if(coast)CreateShoreline(go.transform,resources,data,visual,shoreline,sx,sz,nx,nz,normals,colors,ground,buffers);
+        }
+
+        /// <summary>
+        /// Shared by every chunk of one load. The web player collects garbage only between frames and
+        /// its heap never shrinks, so per-chunk lists would all stay in the memory peak.
+        /// </summary>
+        sealed class ShorelineBuffers
+        {
+            public readonly float[] Heights;public readonly int[] Index;
+            public readonly List<Vector3> Vertices,Normals,Band;public readonly List<Color32> Colors;public readonly List<int> Triangles;
+            public ShorelineBuffers(int chunk)
+            {
+                int side=chunk*ImportedShoreline.Refine+1,count=side*side;
+                Heights=new float[(side+2)*(side+2)];Index=new int[count];
+                Vertices=new List<Vector3>(count);Normals=new List<Vector3>(count);Band=new List<Vector3>(count);Colors=new List<Color32>(count);
+                Triangles=new List<int>((side-1)*(side-1)*6);
+            }
+            public void Reset()
+            {
+                System.Array.Fill(Heights,float.NaN);System.Array.Fill(Index,-1);
+                Vertices.Clear();Normals.Clear();Band.Clear();Colors.Clear();Triangles.Clear();
+            }
+        }
+
+        /// <summary>Refined coastal cells of one chunk. Visual only: the coarse source mesh stays the collider.</summary>
+        static void CreateShoreline(Transform parent,GeneratedResourceOwner resources,ImportedMapData data,ImportedMapSkirt.Samples visual,ImportedShoreline shoreline,
+            int sx,int sz,int nx,int nz,Vector3[] coarseNormals,Color[] coarseColors,Material ground,ShorelineBuffers buffers)
+        {
+            const int refine=ImportedShoreline.Refine;const float unit=1f/refine;
+            int w=nx*refine+1,h=nz*refine+1,padded=w+2;
+            buffers.Reset();var heights=buffers.Heights;var index=buffers.Index;
+            float HeightAt(int x,int z)
+            {
+                int k=(z+1)*padded+x+1;
+                if(float.IsNaN(heights[k]))heights[k]=shoreline.Height(
+                    Mathf.Clamp(sx+x*unit,0,data.width-1),Mathf.Clamp(sz+z*unit,0,data.height-1));
+                return heights[k];
+            }
+            var vertices=buffers.Vertices;var normals=buffers.Normals;var colors=buffers.Colors;var band=buffers.Band;var triangles=buffers.Triangles;
+            int Vertex(int x,int z)
+            {
+                int k=z*w+x;if(index[k]>=0)return index[k];
+                float gx=sx+x*unit,gz=sz+z*unit;var point=shoreline.Position(gx,gz);
+                int cx=Mathf.Min(x/refine,nx-1),cz=Mathf.Min(z/refine,nz-1),c=cz*(nx+1)+cx;float u=x*unit-cx,v=z*unit-cz;
+                vertices.Add(new Vector3(point.x,HeightAt(x,z),point.y));
+                var fine=new Vector3(HeightAt(x-1,z)-HeightAt(x+1,z),2*unit*data.cellSize,HeightAt(x,z-1)-HeightAt(x,z+1)).normalized;
+                var coarse=Vector3.Lerp(Vector3.Lerp(coarseNormals[c],coarseNormals[c+1],u),Vector3.Lerp(coarseNormals[c+nx+1],coarseNormals[c+nx+2],u),v);
+                normals.Add(Vector3.Lerp(fine,coarse,shoreline.Frozen(gx,gz)).normalized);
+                colors.Add(Color.Lerp(Color.Lerp(coarseColors[c],coarseColors[c+1],u),Color.Lerp(coarseColors[c+nx+1],coarseColors[c+nx+2],u),v));
+                var weights=ShoreAccess.SurfaceWeights(point.x,point.y);
+                band.Add(new Vector3(ShoreAccess.ShoreBandWeight(point.x,point.y),weights.x,weights.y));
+                return index[k]=vertices.Count-1;
+            }
+            for(int z=0;z<nz;z++)for(int x=0;x<nx;x++)
+            {
+                if(!shoreline.IsRefined(sx+x,sz+z)||!HasVisualGroundCell(data,visual,sx+x,sz+z))continue;
+                for(int j=0;j<refine;j++)for(int i=0;i<refine;i++)
+                {
+                    int fx=x*refine+i,fz=z*refine+j;
+                    AddQuad(triangles,Vertex(fx,fz),Vertex(fx,fz+1),Vertex(fx+1,fz),Vertex(fx+1,fz+1));
+                }
+            }
+            if(triangles.Count==0)return;
+            var mesh=resources.Track(new Mesh{name=ShorelineMeshName});
+            mesh.SetVertices(vertices);mesh.SetNormals(normals);mesh.SetColors(colors);mesh.SetUVs(1,band);mesh.SetTriangles(triangles,0);mesh.RecalculateBounds();mesh.UploadMeshData(true);
+            var go=new GameObject("Shoreline");go.layer=MapLayout.TerrainLayer;go.transform.SetParent(parent,false);
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=ground;
         }
 
         /// <summary>
@@ -146,14 +218,15 @@ namespace RiskAI
             int width=data.width,height=data.height;
             var vertices=new Vector3[width*height];var colors=new Color[vertices.Length];
             var triangles=new List<int>((width-1)*(height-1)*6);
-            var visual=ImportedMapSkirt.For(data);
+            var visual=ImportedMapSkirt.For(data);var shoreline=ImportedShoreline.For(data);
             for(int z=0;z<height;z++)for(int x=0;x<width;x++)
             {
                 int index=z*width+x;var point=ImportedMapSkirt.Vertex(data,visual,x,z);
                 vertices[index]=new Vector3(point.x,visual.water[index],point.y);
                 colors[index]=new Color(1,1,1,Mathf.Clamp01((visual.water[index]-visual.height[index])/3f));
                 if(x==width-1||z==height-1)continue;
-                if(visual.land[index]+visual.land[index+1]+visual.land[index+width]+visual.land[index+width+1]<4)
+                // The smooth waterline may bend into cells whose four source corners are land.
+                if(visual.land[index]+visual.land[index+1]+visual.land[index+width]+visual.land[index+width+1]<4||shoreline.IsRefined(x,z))
                     AddQuad(triangles,index,index+width,index+1,index+width+1);
             }
             var sea=resources.Track(new Mesh{name="Imported water surface",indexFormat=IndexFormat.UInt32,vertices=vertices,colors=colors});

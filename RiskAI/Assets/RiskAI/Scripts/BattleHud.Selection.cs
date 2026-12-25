@@ -15,10 +15,10 @@ namespace RiskAI
         static Label AddMetric(VisualElement parent,RtsGlyph glyph,string value,string tooltip, System.Action action=null, string name=null)
         {
             var row=action==null?new VisualElement():ResourceButton(action,name);row.tooltip=GameText.Localize(tooltip);RtsUiStyle.Row(row);
-            row.style.flexGrow=1;row.style.minWidth=0;row.style.marginRight=5;
+            row.style.flexGrow=0;row.style.minWidth=0;row.style.marginRight=22;
             var icon=new RtsIcon(glyph);icon.style.width=20;icon.style.height=20;
             row.Add(icon);
-            var label=RtsUiStyle.Label(value,null,11);label.style.marginLeft=3;label.style.minWidth=0;label.pickingMode=PickingMode.Ignore;
+            var label=RtsUiStyle.Label(value,null,UiViewport.IsCompact?12:14);label.style.marginLeft=UiViewport.IsCompact?3:6;label.style.minWidth=0;label.pickingMode=PickingMode.Ignore;
             label.style.whiteSpace=WhiteSpace.NoWrap;label.style.overflow=Overflow.Hidden;label.style.textOverflow=TextOverflow.Ellipsis;
             if(UiViewport.IsCompact){row.style.flexGrow=0;row.style.flexShrink=1;row.style.marginRight=3;icon.style.width=icon.style.height=18;}
             row.Add(label);parent.Add(row);return label;

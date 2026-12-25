@@ -32,7 +32,6 @@ namespace RiskAI
         readonly List<System.Action> liveContext = new List<System.Action>();
         readonly List<int> retainedRosterIds = new List<int>();
         int retainedSoldierCount;
-        Button modalPauseButton;
         float lastDensity;
         bool wideFooter;
         bool BuildingSelection => controller.SelectedTowns.Count+controller.SelectedHarbors.Count>0;
@@ -70,6 +69,7 @@ namespace RiskAI
         {
             if (!retainedUi || !session || !controller) return;
             RefreshStartCountdown();
+            SyncMenuPause();
             int modalKind=ModalKind;
             int contextKey = ContextKey();
             bool orientationChanged = lastPortrait != UiViewport.IsPortrait;
@@ -108,8 +108,7 @@ namespace RiskAI
                 if (incomeButton != null) incomeButton.tooltip = IncomeDetail(round, elapsed, hud.Income);
             }
             if (pauseButton != null) { pauseButton.text = GameText.Localize(session.Paused ? "Continuar" : "Pausa");pauseButton.SetEnabled(!session.IsStarting); }
-            if (modalPauseButton != null) { modalPauseButton.text = GameText.Localize(session.Paused ? "CONTINUAR" : "PAUSA");modalPauseButton.SetEnabled(!session.IsStarting); }
-            if(pauseNotice!=null)pauseNotice.style.display=session.Paused&&!session.IsStarting&&session.Winner<0&&!controller.HelpVisible&&!controller.ScoreboardVisible?DisplayStyle.Flex:DisplayStyle.None;
+            if(pauseNotice!=null)pauseNotice.style.display=PauseNoticeVisible?DisplayStyle.Flex:DisplayStyle.None;
             for(int i=0;i<liveContext.Count;i++)liveContext[i]();
             UpdateRankingLabels();
         }
@@ -154,8 +153,9 @@ namespace RiskAI
 
         void BuildRetainedUi(bool initial)
         {
+            SyncMenuPause();
             ConfigureViewport();
-            liveContext.Clear(); rankingRows.Clear(); modalPauseButton=null;
+            liveContext.Clear(); rankingRows.Clear();
             context=null;wideContext=null;footer=null;incomeRing=null;incomeButton=null;
             lastCompact = UiViewport.IsCompact; lastPortrait = UiViewport.IsPortrait;
             lastModalKind=ModalKind;lastFooterVisible=FooterVisible;
@@ -178,15 +178,17 @@ namespace RiskAI
             retainedUi.SetContent(retainedRoot);
         }
 
+        // On phones the ranking board takes the same strip under the header.
+        bool PauseNoticeVisible=>session.Paused&&!session.IsStarting&&session.Winner<0&&!controller.HelpVisible&&!controller.ScoreboardVisible&&!(UiViewport.IsCompact&&RankingVisible);
         void BuildPauseNotice(VisualElement root)
         {
             pauseNotice=RtsUiStyle.Panel("HUD paused notice");pauseNotice.pickingMode=PickingMode.Ignore;
-            pauseNotice.style.position=Position.Absolute;pauseNotice.style.left=Length.Percent(50);pauseNotice.style.top=Length.Percent(34);
-            pauseNotice.style.width=UiViewport.IsCompact?210:280;pauseNotice.style.marginLeft=UiViewport.IsCompact?-105:-140;
-            pauseNotice.style.alignItems=Align.Center;pauseNotice.style.paddingTop=16;pauseNotice.style.paddingBottom=16;
-            var title=RtsUiStyle.Title("PAUSADO","Paused title",UiViewport.IsCompact?28:36);title.pickingMode=PickingMode.Ignore;pauseNotice.Add(title);
+            pauseNotice.style.position=Position.Absolute;pauseNotice.style.left=Length.Percent(50);pauseNotice.style.top=HeaderHeight+(UiViewport.IsCompact?6:10);
+            float plaque=UiViewport.IsCompact?190:260;pauseNotice.style.width=plaque;pauseNotice.style.marginLeft=-plaque*.5f;
+            pauseNotice.style.alignItems=Align.Center;pauseNotice.style.paddingTop=6;pauseNotice.style.paddingBottom=6;
+            var title=RtsUiStyle.Title("PAUSADO","Paused title",UiViewport.IsCompact?18:24);title.pickingMode=PickingMode.Ignore;pauseNotice.Add(title);
             root.Add(pauseNotice);
-            pauseNotice.style.display=session.Paused&&!session.IsStarting&&session.Winner<0&&!controller.HelpVisible&&!controller.ScoreboardVisible?DisplayStyle.Flex:DisplayStyle.None;
+            pauseNotice.style.display=PauseNoticeVisible?DisplayStyle.Flex:DisplayStyle.None;
         }
 
         void BuildStartCountdown(VisualElement root)
@@ -202,7 +204,7 @@ namespace RiskAI
             var heading=new VisualElement();RtsUiStyle.Row(heading);heading.pickingMode=PickingMode.Ignore;
             var title=RtsUiStyle.Title("RIESGUS · DESPLIEGUE",null,UiViewport.IsCompact?15:18);title.pickingMode=PickingMode.Ignore;title.style.flexGrow=1;
             heading.Add(title);
-            startCountdownNumber=RtsUiStyle.Title(Mathf.CeilToInt(BattleSession.DefaultStartCountdownSeconds).ToString(),"Countdown number",UiViewport.IsCompact?38:44);startCountdownNumber.pickingMode=PickingMode.Ignore;
+            startCountdownNumber=RtsUiStyle.Label(Mathf.CeilToInt(BattleSession.DefaultStartCountdownSeconds).ToString(),"Countdown number",UiViewport.IsCompact?38:44);startCountdownNumber.style.color=RtsUiStyle.Gold;startCountdownNumber.style.unityFontStyleAndWeight=FontStyle.Bold;startCountdownNumber.pickingMode=PickingMode.Ignore;
             heading.Add(startCountdownNumber);startCountdown.Add(heading);
 
             var progressTrack=new VisualElement { name="Countdown progress",pickingMode=PickingMode.Ignore };
@@ -279,7 +281,7 @@ namespace RiskAI
 
         Label HeaderLabel(string text)
         {
-            var label = RtsUiStyle.Label(text, null, UiViewport.IsTouchLayout?12:11); label.style.marginLeft = UiViewport.IsCompact?2:4; label.style.marginRight = UiViewport.IsCompact?2:4; label.style.marginTop=0;label.style.marginBottom=0;
+            var label = RtsUiStyle.Label(text, null, UiViewport.IsCompact?12:14); label.style.marginLeft = UiViewport.IsCompact?2:4; label.style.marginRight = UiViewport.IsCompact?2:4; label.style.marginTop=0;label.style.marginBottom=0;
             // Never wrap a bar item onto a second line; the tooltip carries the long form.
             label.style.whiteSpace=WhiteSpace.NoWrap;label.style.overflow=Overflow.Hidden;label.style.textOverflow=TextOverflow.Ellipsis;label.style.flexShrink=1;label.style.minWidth=0;
             return label;
@@ -292,7 +294,7 @@ namespace RiskAI
             float height=UiViewport.IsTouchLayout?UiViewport.MinimumTouchTarget:36;
             button.style.height=button.style.minHeight=height;
             button.style.paddingTop=2;button.style.paddingBottom=2;button.style.marginBottom=0;button.style.marginTop=0;button.style.marginLeft=0;button.style.marginRight=4;
-            button.style.fontSize=11;button.style.flexShrink=0;
+            button.style.fontSize=UiViewport.IsCompact?12:13;button.style.flexShrink=0;
             if(UiViewport.IsCompact){button.style.paddingLeft=button.style.paddingRight=8;button.style.minWidth=UiViewport.MinimumTouchTarget;}
             return button;
         }

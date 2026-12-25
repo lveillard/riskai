@@ -77,6 +77,13 @@ namespace RiskAI
             controller.HelpVisible=true;
             yield return Settle();
             yield return Capture("menu");
+            var menu=FindFirstObjectByType<BattleHud>();
+            foreach(var section in new[]{"sound","camera","controls","language"})
+            {
+                menu.OpenMenuSection(section);yield return Settle();yield return Capture("menu-"+section);
+            }
+            menu.ReviewExitConfirmation();yield return Settle();yield return Capture("menu-exit");
+            menu.ShowIncome();yield return Settle();yield return Capture("income");
             // Ranking is the non-modal multiboard now (quick bar / Tab), not a menu tab.
             controller.HelpVisible=false;
             FindFirstObjectByType<BattleHud>().ShowPlayers();
@@ -99,6 +106,11 @@ namespace RiskAI
                 yield return Capture("port-queues");
                 break;
             }
+            // The real victory rule closes the fixture: every city, then the clock.
+            if(session.Paused)session.TogglePause();
+            foreach(var town in session.Towns)town.State.Owner=0;
+            for(int step=0;session.Winner<0&&step<4000;step++)session.Clock.Advance(SimClock.StepSeconds,false,session.World.Tick);
+            yield return Settle();yield return Capture("result");
             Debug.Log("RISKAI_UI_CAPTURE_OK: "+Screen.width+"x"+Screen.height+" directory="+directory);
             Application.Quit();
 #endif

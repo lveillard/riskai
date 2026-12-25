@@ -157,6 +157,11 @@ namespace RiskAI.Editor
                 float full=Mathf.Max((max.y-min.y)*.5f,(max.x-min.x)*.5f*Height/Width)*1.02f;
                 Render(camera,readback,directory,prefix+"-terrain-full",center,full,55,0);
                 Render(camera,readback,directory,prefix+"-terrain-full-top",center,full,89,0);
+                // Source of the setup-screen map cards (Resources/UI/Maps): the playable ground only, without distance fog.
+                bool fog=RenderSettings.fog;RenderSettings.fog=false;
+                Render(camera,readback,directory,prefix+"-map-card",center,Mathf.Min((max.y-min.y)*.5f,(max.x-min.x)*.5f*Height/Width)*.98f,89,0);
+                RenderSettings.fog=fog;
+                if(Environment.GetCommandLineArgs().Contains("--riskai-art-card"))return;
                 var regions=new List<(string label,Vector3 point,float zoom)>();
                 if(MapLayout.IsImported)
                 {

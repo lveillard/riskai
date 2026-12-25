@@ -74,9 +74,9 @@ namespace RiskAI
         /// <summary>
         /// Imported sand comes from per-vertex source tiles (Vcbp or not), so its 0.55 contour
         /// followed the 2.56 m W3E cells as straight segments and chunky corners. The field is
-        /// resampled at twice the resolution: band, rock and depth bilinearly (the values the
-        /// GPU interpolated anyway), sand from a blurred tile indicator with warped noise at the
-        /// boundary. The shader and the landing rule keep reading the same texels.
+        /// resampled at twice the resolution: rock bilinearly (the values the GPU interpolated
+        /// anyway), band and depth from their blurred cells, sand from a blurred tile indicator
+        /// with warped noise at the boundary. The shader and the landing rule keep reading the same texels.
         /// </summary>
         const int ImportedRefine=2;
         static void RefineImportedSurface(ImportedMapData data)
@@ -85,6 +85,10 @@ namespace RiskAI
             var sand=new float[w*h];
             for(int i=0;i<sand.Length;i++)sand[i]=coarse[i].r/255f;
             sand=Blur(sand,w,h,.85f);
+            // Band and depth are appearance only: per-cell values drew square banks and shelves.
+            var band=new float[w*h];var depth=new float[w*h];
+            for(int i=0;i<band.Length;i++){band[i]=coarse[i].b/255f;depth[i]=coarse[i].a/255f;}
+            band=Blur(band,w,h,.75f);depth=Blur(depth,w,h,.6f);
             int fw=(w-1)*ImportedRefine+1,fh=(h-1)*ImportedRefine+1;float step=surfaceStep/ImportedRefine;
             var fine=new Color32[fw*fh];
             for(int z=0;z<fh;z++)for(int x=0;x<fw;x++)
@@ -105,6 +109,8 @@ namespace RiskAI
                 float value=Mathf.Clamp01(blurred+(FictionalGround.Fbm(wx*.19f+3.1f,wz*.19f+7.3f)-.5f)*.55f*edge);
 
                 c.r=value;c.g*=1-value;
+                c.b=Mathf.Lerp(Mathf.Lerp(band[j],band[j+1],su),Mathf.Lerp(band[j+w],band[j+w+1],su),sv);
+                c.a=Mathf.Lerp(Mathf.Lerp(depth[k],depth[k+1],u),Mathf.Lerp(depth[k+w],depth[k+w+1],u),v);
                 fine[z*fw+x]=(Color32)c;
             }
             surface=fine;surfaceWidth=fw;surfaceHeight=fh;surfaceStep=step;

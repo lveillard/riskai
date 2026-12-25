@@ -16,24 +16,12 @@
   "en": "PAUSED"
  },
  {
-  "es": "PAUSA",
-  "en": "PAUSE"
- },
- {
   "es": "Pausa",
   "en": "Pause"
  },
  {
-  "es": "CONTINUAR",
-  "en": "RESUME"
- },
- {
   "es": "Continuar",
   "en": "Resume"
- },
- {
-  "es": "VOLVER",
-  "en": "BACK"
  },
  {
   "es": "Menú",
@@ -66,26 +54,6 @@
  {
   "es": "Idioma",
   "en": "Language"
- },
- {
-  "es": "PARTIDA",
-  "en": "MATCH"
- },
- {
-  "es": "SONIDO",
-  "en": "SOUND"
- },
- {
-  "es": "CÁMARA",
-  "en": "CAMERA"
- },
- {
-  "es": "CONTROLES",
-  "en": "CONTROLS"
- },
- {
-  "es": "IDIOMA",
-  "en": "LANGUAGE"
  },
  {
   "es": "Volumen general",
@@ -144,10 +112,6 @@
   "en": "PREPARING CONQUEST"
  },
  {
-  "es": "ELEGIDO",
-  "en": "SELECTED"
- },
- {
   "es": "NUEVA SEMILLA",
   "en": "NEW SEED"
  },
@@ -164,24 +128,12 @@
   "en": "AI DIFFICULTY"
  },
  {
-  "es": "RELIEVE IMPORTADO",
-  "en": "IMPORTED RELIEF"
- },
- {
-  "es": "NUEVA PARTIDA",
-  "en": "NEW MATCH"
- },
- {
   "es": "SALA DE GUERRA · CONFIGURA TU CAMPAÑA",
   "en": "WAR ROOM · CONFIGURE YOUR CAMPAIGN"
  },
  {
   "es": "RIESGUS · DESPLIEGUE",
   "en": "RIESGUS · DEPLOYMENT"
- },
- {
-  "es": "NUEVA PARTIDA · ELEGIR MAPA",
-  "en": "NEW MATCH · CHOOSE MAP"
  },
  {
   "es": "CENTRAR MAPA",
@@ -392,10 +344,6 @@
   "en": "FOUR RIVERLANDS"
  },
  {
-  "es": "NEW WORLD · EUROPA Y AMÉRICA",
-  "en": "NEW WORLD · EUROPE AND AMERICA"
- },
- {
   "es": "Elige tu campo de batalla",
   "en": "Choose a battlefield"
  },
@@ -404,28 +352,8 @@
   "en": "Prepare the expedition"
  },
  {
-  "es": "Ciudades al azar",
-  "en": "Random cities"
- },
- {
   "es": "Países iniciales",
   "en": "Starting countries"
- },
- {
-  "es": "Posiciones fijas",
-  "en": "Fixed positions"
- },
- {
-  "es": "Relajada · tácticas sencillas",
-  "en": "Relaxed · simple tactics"
- },
- {
-  "es": "Estándar · mayor coordinación",
-  "en": "Standard · coordinated tactics"
- },
- {
-  "es": "Difícil · oleadas coordinadas",
-  "en": "Hard · coordinated waves"
  },
  {
   "es": "Relajado",
@@ -728,10 +656,6 @@
   "en": "Music off"
  },
  {
-  "es": "RIESGUS · Traza tu conquista. Reúne tus ejércitos. Defiende cada frontera.",
-  "en": "RIESGUS · Plot your conquest. Rally your armies. Defend every frontier."
- },
- {
   "es": "Conquista territorial en tiempo real.",
   "en": "Real-time territorial conquest."
  },
@@ -762,10 +686,6 @@
  {
   "es": "3 · Completa países para obtener oro y refuerzos.",
   "en": "3 · Complete countries to gain gold and reinforcements."
- },
- {
-  "es": "+4 oro base por ronda si conservas una ciudad · País completo: +1 por ciudad y refuerzos · Conquista el 60 %.",
-  "en": "+4 base gold each round while you hold a city · Complete country: +1 per city and reinforcements · Conquer 60%."
  },
  {
   "es": "Las bajas enemigas conceden aparte ¼ de su valor de recompensa; las fracciones se acumulan hasta completar una moneda. No forman parte del ingreso por ronda.",
@@ -998,34 +918,6 @@
  {
   "es": "Cargando terreno, ciudades y rutas…",
   "en": "Loading terrain, cities, and routes…"
- },
- {
-  "es": "Añadir cordilleras suaves a Europe y New World",
-  "en": "Add gentle mountain ranges to Europe and New World"
- },
- {
-  "es": "Respeta coordenadas y despeja anclajes.",
-  "en": "Preserves source coordinates and clears anchors."
- },
- {
-  "es": "Disponible en escenarios importados.",
-  "en": "Available on imported scenarios."
- },
- {
-  "es": "Territorio importado a escala con puertos y fronteras reales.",
-  "en": "Source-scale territory with ports and borders."
- },
- {
-  "es": "Costa, mesetas y un sur seco para campañas rápidas.",
-  "en": "Coast, plateaus, and a dry south for fast campaigns."
- },
- {
-  "es": "Río central, puente y un archipiélago al norte.",
-  "en": "Central river, bridge, and northern archipelago."
- },
- {
-  "es": "Europa y América para una conquista de gran escala.",
-  "en": "Europe and America for large-scale conquest."
  },
  {
   "es": "MARCA DEL ALBA",
@@ -1840,10 +1732,6 @@
   "en": "{0} · unload this unit"
  },
  {
-  "es": "Semilla {0} · {1} jugadores · {2}",
-  "en": "Seed {0} · {1} players · {2}"
- },
- {
   "es": "Rendimiento: {0} ms medio · {1} ms máximo · {2} unidades · {3} MB Unity.",
   "en": "Performance: {0} ms average · {1} ms maximum · {2} units · {3} MB Unity."
  },
@@ -1918,14 +1806,6 @@
  {
   "es": "{0} sin encargo",
   "en": "{0} not ordered"
- },
- {
-  "es": "{0} · máx. {1} jugadores",
-  "en": "{0} · max. {1} players"
- },
- {
-  "es": "{0} · tú y {1} IA",
-  "en": "{0} · you and {1} AI"
  },
  {
   "es": "{0} ciudades · {1} grupos",
@@ -2246,5 +2126,241 @@
  {
   "es": "Mano: un dedo mueve el mapa; doble toque y arrastra para seleccionar",
   "en": "Hand: one finger moves the map; double tap and drag to select"
+ },
+ {
+  "es": "Cambiar idioma",
+  "en": "Change language"
+ },
+ {
+  "es": "El continente completo a escala, con sus puertos, islas y fronteras.",
+  "en": "The whole continent to scale, with its ports, islands and borders."
+ },
+ {
+  "es": "Costa, mesetas y un sur seco. La opción más rápida para aprender.",
+  "en": "Coast, plateaus and a dry south. The quickest map to learn on."
+ },
+ {
+  "es": "Un gran río con puentes y un archipiélago al norte.",
+  "en": "A great river with bridges and an archipelago to the north."
+ },
+ {
+  "es": "Europa y América separadas por el océano. Partidas largas y mucha flota.",
+  "en": "Europe and America, an ocean apart. Long matches and large fleets."
+ },
+ {
+  "es": "Corta",
+  "en": "Short"
+ },
+ {
+  "es": "Media",
+  "en": "Medium"
+ },
+ {
+  "es": "Larga",
+  "en": "Long"
+ },
+ {
+  "es": "Muy larga",
+  "en": "Very long"
+ },
+ {
+  "es": "EUROPA",
+  "en": "EUROPE"
+ },
+ {
+  "es": "NUEVO MUNDO",
+  "en": "NEW WORLD"
+ },
+ {
+  "es": "ciudades",
+  "en": "cities"
+ },
+ {
+  "es": "países",
+  "en": "countries"
+ },
+ {
+  "es": "duración",
+  "en": "length"
+ },
+ {
+  "es": "{0} jugadores",
+  "en": "{0} players"
+ },
+ {
+  "es": "hasta {0} jugadores",
+  "en": "up to {0} players"
+ },
+ {
+  "es": "Doble clic para empezar directamente",
+  "en": "Double-click to start right away"
+ },
+ {
+  "es": "Consejo: completa un país pronto. Cada ciudad suya da oro y su hoguera envía refuerzos.",
+  "en": "Tip: complete a country early. Each of its cities pays gold and its campfire sends reinforcements."
+ },
+ {
+  "es": "COMENZAR",
+  "en": "START"
+ },
+ {
+  "es": "Tú contra 1 rival",
+  "en": "You against 1 rival"
+ },
+ {
+  "es": "Tú contra {0} rivales",
+  "en": "You against {0} rivals"
+ },
+ {
+  "es": "Relajada",
+  "en": "Relaxed"
+ },
+ {
+  "es": "Los rivales atacan poco y con grupos pequeños.",
+  "en": "Rivals attack rarely and in small groups."
+ },
+ {
+  "es": "Oleadas coordinadas y presión constante sobre tus fronteras.",
+  "en": "Coordinated waves and constant pressure on your borders."
+ },
+ {
+  "es": "Rivales que se expanden y coordinan sus ataques.",
+  "en": "Rivals that expand and coordinate their attacks."
+ },
+ {
+  "es": "Al azar",
+  "en": "Random"
+ },
+ {
+  "es": "Por países",
+  "en": "By country"
+ },
+ {
+  "es": "Fijo",
+  "en": "Fixed"
+ },
+ {
+  "es": "Las ciudades se reparten sueltas por todo el mapa, como en el Risk.",
+  "en": "Cities are dealt one by one across the map, as in Risk."
+ },
+ {
+  "es": "Cada jugador empieza con países completos en un lugar al azar.",
+  "en": "Each player starts with whole countries in a random place."
+ },
+ {
+  "es": "Siempre las mismas posiciones. Útil para practicar.",
+  "en": "Always the same positions. Useful for practice."
+ },
+ {
+  "es": "Opciones avanzadas",
+  "en": "Advanced options"
+ },
+ {
+  "es": "La misma semilla repite el mismo reparto.",
+  "en": "The same seed repeats the same deal."
+ },
+ {
+  "es": "RELIEVE",
+  "en": "RELIEF"
+ },
+ {
+  "es": "Original",
+  "en": "Original"
+ },
+ {
+  "es": "Con cordilleras",
+  "en": "With mountain ranges"
+ },
+ {
+  "es": "Conquista el 60 % de las ciudades para ganar. Un país completo da +1 de oro por ciudad y refuerzos.",
+  "en": "Conquer 60% of the cities to win. A complete country pays +1 gold per city and sends reinforcements."
+ },
+ {
+  "es": "PARTIDA EN PAUSA",
+  "en": "MATCH PAUSED"
+ },
+ {
+  "es": "MENÚ",
+  "en": "MENU"
+ },
+ {
+  "es": "REVANCHA",
+  "en": "REMATCH"
+ },
+ {
+  "es": "ELEGIR OTRO MAPA",
+  "en": "CHOOSE ANOTHER MAP"
+ },
+ {
+  "es": "SEGUIR JUGANDO",
+  "en": "KEEP PLAYING"
+ },
+ {
+  "es": "OBJETIVO",
+  "en": "GOAL"
+ },
+ {
+  "es": "{0} de {1} ciudades",
+  "en": "{0} of {1} cities"
+ },
+ {
+  "es": "{0} ciudades",
+  "en": "{0} cities"
+ },
+ {
+  "es": "posición",
+  "en": "position"
+ },
+ {
+  "es": "unidades",
+  "en": "units"
+ },
+ {
+  "es": "REINICIAR PARTIDA",
+  "en": "RESTART MATCH"
+ },
+ {
+  "es": "SALIR AL MENÚ PRINCIPAL",
+  "en": "QUIT TO MAIN MENU"
+ },
+ {
+  "es": "Semilla {0} · {1}",
+  "en": "Seed {0} · {1}"
+ },
+ {
+  "es": "¿Reiniciar la partida desde el principio?",
+  "en": "Restart this match from the beginning?"
+ },
+ {
+  "es": "¿Salir al menú principal?",
+  "en": "Quit to the main menu?"
+ },
+ {
+  "es": "Esta partida no se guarda y se perderá.",
+  "en": "This match is not saved and will be lost."
+ },
+ {
+  "es": "REINICIAR",
+  "en": "RESTART"
+ },
+ {
+  "es": "SALIR",
+  "en": "QUIT"
+ },
+ {
+  "es": "CANCELAR",
+  "en": "CANCEL"
+ },
+ {
+  "es": "{0} controla {1}",
+  "en": "{0} controls {1}"
+ },
+ {
+  "es": "bajas causadas",
+  "en": "enemies defeated"
+ },
+ {
+  "es": "Eliminado",
+  "en": "Eliminated"
  }
 ]

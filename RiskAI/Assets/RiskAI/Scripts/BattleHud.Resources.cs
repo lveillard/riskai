@@ -29,7 +29,7 @@ namespace RiskAI
             button.style.backgroundColor=Color.clear;button.style.borderTopWidth=button.style.borderBottomWidth=button.style.borderLeftWidth=button.style.borderRightWidth=0;
             button.style.marginLeft=button.style.marginRight=button.style.marginTop=button.style.marginBottom=0;
             button.style.paddingLeft=button.style.paddingRight=3;button.style.paddingTop=button.style.paddingBottom=0;
-            button.style.height=UiViewport.IsTouchLayout?UiViewport.MinimumTouchTarget:34;button.style.minWidth=0;button.style.flexGrow=1;
+            button.style.height=UiViewport.IsTouchLayout?UiViewport.MinimumTouchTarget:34;button.style.minWidth=0;button.style.flexGrow=UiViewport.IsCompact?1:0;button.style.marginRight=UiViewport.IsCompact?0:22;
             button.style.unityTextAlign=TextAnchor.MiddleLeft;
             return button;
         }
@@ -65,7 +65,6 @@ namespace RiskAI
 
         void BuildIncome(VisualElement root)
         {
-            AddTitle(root,"DESGLOSE DEL ORO");
             var breakdown=new Dictionary<int,int>();
             int basic=0,total=0;
             System.Action read=()=>total=session.Economy.IncomeBreakdown(0,breakdown,out basic);
@@ -93,7 +92,6 @@ namespace RiskAI
 
         void BuildPopulation(VisualElement root)
         {
-            AddTitle(root,"UNIDADES");
             LiveInfo(root,()=>GameText.Format("Total: {0} unidades",hud.PlayerUnits[0]));
             LiveInfo(root,()=>GameText.Format("Reclutamiento: {0} / {1} plazas, incluidos los encargos pendientes.",hud.RecruitmentReservations,BattleRules.PopulationLimit));
             AddInfo(root,"El total incluye soldados, defensores de ciudades y barcos. Los defensores y barcos no consumen plazas de reclutamiento.");

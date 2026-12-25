@@ -130,7 +130,10 @@ namespace RiskAI.Tests
         public IEnumerator BarrelHeldAcrossHelpClosureDoesNotBecomeAContextCommand()
         {
             controller.SelectOnly(BattleSession.Current.Units.Find(unit=>unit&&unit.Team==0));
-            controller.HelpVisible=true;
+            // The income page is a modal that does not hold the battle. The main menu does, and
+            // resuming discards any armed cursor by itself, which would hide what this checks.
+            UnityEngine.Object.FindFirstObjectByType<BattleHud>().ShowIncome();
+            Assert.That(controller.HelpVisible,Is.True);
             SetState(.5f,.5f,2,0,0,0);ProbeHooks.ProcessPenSample(bridge);InputSystem.Update();controller.SendMessage("Update");
             yield return null;
             controller.HelpVisible=false;controller.ArmAttack();controller.SendMessage("Update");

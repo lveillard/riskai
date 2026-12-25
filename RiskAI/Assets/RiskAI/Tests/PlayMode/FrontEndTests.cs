@@ -76,6 +76,33 @@ namespace RiskAI.Tests
         }
 
         [UnityTest]
+        public IEnumerator SetupShowsOnePreviewPerMapAndNoSpanishInEnglish()
+        {
+            ProbeHooks.SetLanguage(GameLanguage.English);
+            var previous=SceneManager.GetActiveScene();var scene=SceneManager.CreateScene("Frontend language");
+            SceneManager.SetActiveScene(scene);
+            var savedMap=BattleSession.MapForNewMatch;
+            var menu=new GameObject("Setup language").AddComponent<FrontEndController>();
+            yield return null;
+            const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            var select=typeof(FrontEndController).GetMethod("SelectMap",flags);
+            typeof(FrontEndController).GetField("showAdvanced",flags).SetValue(menu,true);
+            foreach(ScenarioMap map in System.Enum.GetValues(typeof(ScenarioMap)))
+            {
+                select.Invoke(menu,new object[]{map});yield return null;
+                var root=menu.GetComponent<RtsUiRuntime>().Root;
+                Assert.That(MenuUi.MapPreview(map),Is.Not.Null,map+" needs its card in Resources/UI/Maps.");
+                Assert.That(root.Q<Button>("Start battle"),Is.Not.Null);Assert.That(root.Q<Button>("Map "+map),Is.Not.Null);
+                foreach(var text in root.Query<TextElement>().ToList())
+                    if(!string.IsNullOrEmpty(text.text))
+                        Assert.That(GameText.EnglishOf(text.text),Is.EqualTo(text.text),"Untranslated text: "+text.text);
+                Assert.That(root.Q("Source mountains")!=null,Is.EqualTo(map==ScenarioMap.Europe||map==ScenarioMap.NewWorld),"Relief only exists on imported maps.");
+            }
+            BattleSession.MapForNewMatch=savedMap;
+            SceneManager.SetActiveScene(previous);yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest]
         public IEnumerator ReservedHudBandsExcludeWorldInputAtRuntime()
         {
             UiViewport.SetHudHeights(44,232);

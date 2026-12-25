@@ -171,6 +171,8 @@ namespace RiskAI
             if(!titleFont)titleFont=Resources.Load<Font>("UI/CinzelDecorative-Regular");
             if(titleFont)label.style.unityFontDefinition=FontDefinition.FromFont(titleFont);
             label.style.color=Gold;label.style.whiteSpace=WhiteSpace.Normal;
+            // The decorative capitals of this face overlap at their natural advance.
+            label.style.letterSpacing=Mathf.Max(1.5f,size*.09f);
             return label;
         }
 
