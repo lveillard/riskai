@@ -36,8 +36,10 @@ def editor_data():
 
 
 EDITOR = editor_data()
-DOTNET = EDITOR / "NetCoreRuntime" / "dotnet.exe"
-CSC = EDITOR / "DotNetSdkRoslyn" / "csc.dll"
+# Unity 6.7 ships a full .NET SDK; the SDK version is part of the path.
+DOTNET = EDITOR / "DotNetSdk" / "dotnet.exe"
+CSC = max((EDITOR / "DotNetSdk" / "sdk").glob("*/Roslyn/bincore/csc.dll"),
+          default=EDITOR / "DotNetSdk" / "sdk" / "Roslyn" / "bincore" / "csc.dll")
 SCRIPTS = ROOT / "Library" / "ScriptAssemblies"
 
 

@@ -106,7 +106,7 @@ namespace RiskAI.Editor
         public static void BuildWeb()
         {
             if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL,BuildTarget.WebGL))
-                throw new System.Exception("Install Web Build Support for Unity 6000.3.23f1 before building the browser player.");
+                throw new System.Exception("Install Web Build Support for Unity "+Application.unityVersion+" before building the browser player.");
             Prepare();
             PlayerSettings.WebGL.template="PROJECT:RiskAI";
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;

@@ -72,6 +72,8 @@ Shader "RiskAI/PaintedSurface"
    #pragma vertex DepthNormalsVertex
    #pragma fragment DepthNormalsFragment
    #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+   // URP 17.7 asks the shader whether it has a normal map; this one never does.
+   bool UseNormalMap(){return false;}
    #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
    ENDHLSL
   }

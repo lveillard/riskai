@@ -128,12 +128,12 @@ namespace RiskAI.Tests
             yield return null;yield return null;
             var root=hud.GetComponent<UIDocument>().rootVisualElement;
             Assert.That(root.Q<VisualElement>("HUD footer"),Is.Null);
-            Assert.That(root.Q<VisualElement>("HUD building queue "+own.GetInstanceID()),Is.Not.Null);
-            Assert.That(root.Q<VisualElement>("HUD building queue "+enemy.GetInstanceID()),Is.Null);
+            Assert.That(root.Q<VisualElement>("HUD building queue "+own.GetEntityId()),Is.Not.Null);
+            Assert.That(root.Q<VisualElement>("HUD building queue "+enemy.GetEntityId()),Is.Null);
             // Capturing a paused building must remove its queue without waiting for
             // the next economy or claim simulation tick to refund its orders.
             own.State.Owner=1;yield return null;
-            Assert.That(root.Q<VisualElement>("HUD building queue "+own.GetInstanceID()),Is.Null);
+            Assert.That(root.Q<VisualElement>("HUD building queue "+own.GetEntityId()),Is.Null);
         }
 
         [UnityTest]

@@ -206,7 +206,7 @@ def main():
                 const d=g&&g.getExtension('WEBGL_debug_renderer_info');
                 return {width:c.width,height:c.height,cssWidth:c.clientWidth,cssHeight:c.clientHeight,
                     renderer:g?g.getParameter(d?d.UNMASKED_RENDERER_WEBGL:g.RENDERER):null,
-                    heapBytes:window.riskaiInstance.Module.HEAPU8?.buffer.byteLength};
+                    heapBytes:(window.riskaiInstance.Module.HEAPU32 ?? window.riskaiInstance.Module.HEAPU8)?.buffer.byteLength};
             }''')
             if args.probe or args.restart:
                 if performance:

@@ -75,7 +75,7 @@ namespace RiskAI.Editor
 
         static void SampleIdlePoses()
         {
-            foreach (var animation in UnityEngine.Object.FindObjectsByType<Animation>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var animation in UnityEngine.Object.FindObjectsByType<Animation>(FindObjectsInactive.Include))
                 if (animation["Idle"] && animation["Idle"].clip)
                     animation["Idle"].clip.SampleAnimation(animation.gameObject, .3f);
         }

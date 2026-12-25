@@ -136,15 +136,15 @@ namespace RiskAI
                 int key = retainedTab;
                 key = key * 23 + session.Economy.Gold[0];
                 key = key * 29 + (controller.InspectedTarget ? controller.InspectedTarget.EntityId : 0);
-                key = key * 41 + (controller.SelectedTown ? controller.SelectedTown.GetInstanceID() * 17 + controller.SelectedTown.State.Owner : 0);
-                key = key * 43 + (controller.SelectedHarbor ? controller.SelectedHarbor.GetInstanceID() * 17 + controller.SelectedHarbor.Owner : 0);
-                key = key * 47 + (controller.SelectedCamp ? controller.SelectedCamp.GetInstanceID() : 0);
-                for (int i = 0; i < controller.SelectedTowns.Count; i++) key = key * 53 + controller.SelectedTowns[i].GetInstanceID() * 17 + controller.SelectedTowns[i].State.Owner + controller.SelectedTowns[i].QueueCount * 97 + controller.SelectedTowns[i].State.Level * 101;
+                key = key * 41 + (controller.SelectedTown ? controller.SelectedTown.GetEntityId().GetHashCode() * 17 + controller.SelectedTown.State.Owner : 0);
+                key = key * 43 + (controller.SelectedHarbor ? controller.SelectedHarbor.GetEntityId().GetHashCode() * 17 + controller.SelectedHarbor.Owner : 0);
+                key = key * 47 + (controller.SelectedCamp ? controller.SelectedCamp.GetEntityId().GetHashCode() : 0);
+                for (int i = 0; i < controller.SelectedTowns.Count; i++) key = key * 53 + controller.SelectedTowns[i].GetEntityId().GetHashCode() * 17 + controller.SelectedTowns[i].State.Owner + controller.SelectedTowns[i].QueueCount * 97 + controller.SelectedTowns[i].State.Level * 101;
                 for (int i = 0; i < controller.SelectedHarbors.Count; i++)
                 {
                     var harbor = controller.SelectedHarbors[i];
                     int linked = harbor.IsImportedPort && harbor.LinkedTown ? harbor.LinkedTown.QueueCount : 0;
-                    key = key * 59 + harbor.GetInstanceID() * 17 + harbor.Owner + harbor.QueueCount * 103 + linked * 107;
+                    key = key * 59 + harbor.GetEntityId().GetHashCode() * 17 + harbor.Owner + harbor.QueueCount * 103 + linked * 107;
                 }
                 for(int i=0;i<controller.Selection.Count;i++)if(controller.Selection[i]&&controller.Selection[i].Type.SeaMotor)key=key*61+controller.Selection[i].EntityId*17+controller.Selection[i].CargoCount;
                 key=key*67+controller.ProductionPage(ProductionBuilding.City)*3+controller.ProductionPage(ProductionBuilding.Harbor);

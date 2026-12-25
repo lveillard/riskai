@@ -191,7 +191,7 @@ namespace RiskAI
             input.Clear(); input.CameraRig.enabled = false;
             // Close-up animation evidence must remain visible under decorative crowns.
             // Hiding these renderers in this opt-in fixture does not change pathing/forest cost.
-            foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            foreach (var renderer in FindObjectsByType<MeshRenderer>())
                 if (renderer.name == "Layered evergreen boughs" || renderer.name == "Painted foliage crown") renderer.enabled = false;
             var camera = Camera.main;
             Vector3 start = knight.transform.position, destination = start;

@@ -119,7 +119,7 @@ namespace RiskAI.Editor
         static int SampleIdlePoses()
         {
             int count=0;
-            foreach(var animation in UnityEngine.Object.FindObjectsByType<Animation>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            foreach(var animation in UnityEngine.Object.FindObjectsByType<Animation>(FindObjectsInactive.Include))
                 if(animation["Idle"]&&animation["Idle"].clip){animation["Idle"].clip.SampleAnimation(animation.gameObject,.3f);count++;}
             return count;
         }
@@ -127,13 +127,13 @@ namespace RiskAI.Editor
         static void LogGeometry(ScenarioMap map,int poses)
         {
             var meshes=new HashSet<Mesh>();int filters=0,renderers=0,waterMeshes=0;long vertices=0,triangles=0;
-            foreach(var filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            foreach(var filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include))
             {
                 filters++;var mesh=filter.sharedMesh;if(!mesh||!meshes.Add(mesh))continue;
                 vertices+=mesh.vertexCount;for(int sub=0;sub<mesh.subMeshCount;sub++)triangles+=(long)mesh.GetIndexCount(sub)/3;
                 string label=(filter.name+" "+mesh.name).ToLowerInvariant();if(label.Contains("water")||label.Contains("sea"))waterMeshes++;
             }
-            foreach(var renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude,FindObjectsSortMode.None))if(renderer.enabled)renderers++;
+            foreach(var renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))if(renderer.enabled)renderers++;
             Debug.Log($"RISKAI_WATER_PREVIEW_GEOMETRY: map={map} filters={filters} uniqueMeshes={meshes.Count} vertices={vertices} triangles={triangles} waterMeshes={waterMeshes} enabledRenderers={renderers} idlePoses={poses}");
         }
 

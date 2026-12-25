@@ -10,15 +10,15 @@ namespace RiskAI
     {
         readonly struct MaterialKey : IEquatable<MaterialKey>
         {
-            readonly int source;
+            readonly EntityId source;
             readonly int kind;
             readonly int team;
             readonly bool forceTeam;
-            public MaterialKey(int sourceId, UnitKind unitKind, int owner, bool forced)
+            public MaterialKey(EntityId sourceId, UnitKind unitKind, int owner, bool forced)
             { source=sourceId;kind=(int)unitKind;team=owner;forceTeam=forced; }
             public bool Equals(MaterialKey other) => source==other.source&&kind==other.kind&&team==other.team&&forceTeam==other.forceTeam;
             public override bool Equals(object obj) => obj is MaterialKey&&Equals((MaterialKey)obj);
-            public override int GetHashCode() { unchecked { return (((source*397+kind)*397+team)*397)+(forceTeam?1:0); } }
+            public override int GetHashCode() { unchecked { return (((source.GetHashCode()*397+kind)*397+team)*397)+(forceTeam?1:0); } }
         }
 
         static readonly Dictionary<MaterialKey,Material> Materials = new Dictionary<MaterialKey,Material>();
@@ -41,7 +41,7 @@ namespace RiskAI
                 var source=renderer.sharedMaterial;
                 if (!source) continue;
                 bool forceTeam=renderer.name.IndexOf("Cape",StringComparison.OrdinalIgnoreCase)>=0||renderer.name.IndexOf("Shield",StringComparison.OrdinalIgnoreCase)>=0;
-                var key=new MaterialKey(source.GetInstanceID(),kind,team,forceTeam);
+                var key=new MaterialKey(source.GetEntityId(),kind,team,forceTeam);
                 if (!Materials.TryGetValue(key,out var material)||!material)
                 {
                     // RISKAI_SHARED_ASSET: team materials keyed by source material instance id x kind x team x flag.
