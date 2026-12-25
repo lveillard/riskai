@@ -1,11 +1,9 @@
-# Riesgus · v0.34.5
+# Riesgus · v0.35.0
 
-Juega en **[riesgus.com](https://riesgus.com)**, publicado como Riesgus v0.34.5
-(`20261005T143709Z-v0345-4e153e5`). Windows y WebGL comparten los gestos de touchpad:
-dos dedos desplazan el mapa y el pellizco amplía. El cambio pasó 61 pruebas Unity,
-22 casos de navegador y otros 11 sobre producción; el arranque móvil emulado funciona.
-Los 8 archivos públicos sin transformación coinciden con sus hashes; los 2 HTML solo añaden
-la analítica preexistente de Cloudflare ([validación v0.34](docs/VALIDATION-RIESGUS-v0.34.md)).
+Juega en **[riesgus.com](https://riesgus.com)**, publicado como Riesgus v0.35.0
+(`20261225T075637Z-v0350-8d4cdf7`). Unity 6.7 LTS, mapas sin líneas ni cuadrícula y mejores modelos.
+Pasan 331 pruebas EditMode y 330 PlayMode; los 10 archivos públicos coinciden con sus hashes
+([validación v0.35](docs/VALIDATION-RIESGUS-v0.35.md)).
 Sigue pendiente la prueba con touchpad y móvil físicos.
 [Validación v0.30](docs/VALIDATION-RIESGUS-v0.30.md) · [Mediciones de rendimiento](docs/audits/PERFORMANCE-PARETO-v0.28.md).
 
@@ -40,6 +38,8 @@ La v0.34.3 junta todos los textos de la interfaz en `Resources/Config/text.json`
 La v0.34.4 pule la sensación de juego. El despliegue inicial dura 6 s, 2 s por línea, y la música se reparte en orden aleatorio. Las tropas salen por la puerta de la ciudad o del muelle, y cada unidad que cae deja escapar un alma que sube al cielo, como en The Settlers. Las líneas de órdenes se dibujan pegadas al suelo, o por encima si la ruta va más alta, y ataque y movimiento comparten un único trazado del que sólo cambia el color. Lo que dispara cada arma sale de `units.json`: los barcos tiran bolas de cañón, que ahora coinciden con su sonido. Sus alcances ya eran los del mapa original (1000 y 1500 → 20 y 30 m). Los cinco barcos siguen a sus modelos de WC3 (Fragata humana, Juggernaught orco, Acorazado humano, Transporte humano y Transporte orco), y al crearse ya no se amontonan. En móvil y tableta hay un joystick de cámara abajo a la derecha y un modo mano: con un dedo se mueve el mapa, y con doble toque y arrastre se selecciona un área. Los botones de acción centran el icono y su texto, y los bosques ya no separan las ciudades de un mismo país.
 
 La v0.34.5 unifica la interpretación del touchpad en C# para Windows y WebGL. Deslizar dos dedos mueve el mapa en ambos ejes; pellizcar amplía alrededor del cursor. El touchpad y la pantalla táctil comparten las acciones de cámara. La rueda conserva el zoom y los paneles conservan su scroll, también durante la pausa.
+
+La v0.35.0 pasa a Unity 6.7 LTS. Corrige la línea recta del mar en el borde del mapa, la costa en escalera y la cuadrícula del suelo; mejora campamentos, ruedas de mortero y artillería, y las caras de los marines. La interfaz fija el generador de texto estándar.
 
 La configuración vive en una escena inicial separada: permite elegir los cuatro mapas, 2–16 jugadores, reparto, semilla y dificultad sin crear terreno, NavMesh ni una sesión. Al pulsar **Iniciar** carga Las Marcas y aplica la configuración elegida. Las capturas y pruebas automatizadas omiten esa pantalla.
 
