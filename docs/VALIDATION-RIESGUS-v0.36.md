@@ -8,13 +8,15 @@
 |---|---|
 | EditMode | 333/333 sobre el código final |
 | PlayMode completo | 331/332, antes de los últimos cambios de memoria |
+| PlayMode en cuatro partes | 330/330 sobre el código final; faltan 2 por ejecutar |
 | Lápiz, HUD y pantalla inicial | 29/29, después de corregir ese fallo |
 | Clases que usan mapas importados, HUD o cámara | 77/78, con la costa ya cambiada |
 | Memoria, variantes, mapas importados y costa | 9/9 sobre el código final |
 | Build Windows / WebGL | correctas |
 | Tamaño WebGL | 73.730.794 B (v0.35: 73.057.880 B) |
 
-La suite PlayMode completa no se ha repetido sobre el código final.
+Las 2 que faltan son `ImportedPortCitiesHaveBoundedSafeBerthsAndACoastalRoute` en Europa y New World: el reparto
+en partes no las incluyó. Pasaron en la suite completa anterior, pero no se han repetido sobre el código final.
 
 - El fallo de la suite completa era del test `BarrelHeldAcrossHelpClosure…`: el menú principal ahora
   detiene la batalla y reanudarla descarta la orden armada. El test usa el panel de ingresos, que no la detiene.
