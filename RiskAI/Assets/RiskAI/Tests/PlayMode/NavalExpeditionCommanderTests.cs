@@ -151,7 +151,7 @@ namespace RiskAI.Tests
             object slot = System.Activator.CreateInstance(slotType);
             slotType.GetField("CommandId").SetValue(slot, 77);
             slotType.GetField("Waiting").SetValue(slot, true);
-            slotType.GetField("HarborId").SetValue(slot, home.GetInstanceID());
+            slotType.GetField("HarborId").SetValue(slot, home.GetEntityId());
             slotType.GetField("Berth").SetValue(slot, berth);
             typeof(NavalExpeditionCommander).GetField("transport", hidden).SetValue(commander, transport);
             typeof(NavalExpeditionCommander).GetField("returnHarbor", hidden).SetValue(commander, home);
@@ -201,7 +201,7 @@ namespace RiskAI.Tests
             object slot = System.Activator.CreateInstance(slotType);
             slotType.GetField("CommandId").SetValue(slot, submitted.CommandId);
             slotType.GetField("Waiting").SetValue(slot, true);
-            slotType.GetField("HarborId").SetValue(slot, home.GetInstanceID());
+            slotType.GetField("HarborId").SetValue(slot, home.GetEntityId());
             slotType.GetField("Berth").SetValue(slot, transport.RouteGoalMatches(home.Berth) ? home.Berth : SubmittedBerth(transport));
             typeof(NavalExpeditionCommander).GetField("transport", hidden).SetValue(commander, transport);
             typeof(NavalExpeditionCommander).GetField("returnHarbor", hidden).SetValue(commander, home);
@@ -243,7 +243,7 @@ namespace RiskAI.Tests
             object slot = System.Activator.CreateInstance(slotType);
             slotType.GetField("CommandId").SetValue(slot, 77);
             slotType.GetField("Waiting").SetValue(slot, true);
-            slotType.GetField("HarborId").SetValue(slot, home.GetInstanceID());
+            slotType.GetField("HarborId").SetValue(slot, home.GetEntityId());
             slotType.GetField("Berth").SetValue(slot, berth);
             typeof(NavalExpeditionCommander).GetField("transport", hidden).SetValue(commander, transport);
             typeof(NavalExpeditionCommander).GetField("returnHarbor", hidden).SetValue(commander, home);
@@ -308,7 +308,7 @@ namespace RiskAI.Tests
             object slot = System.Activator.CreateInstance(slotType);
             slotType.GetField("CommandId").SetValue(slot, 41);
             slotType.GetField("Waiting").SetValue(slot, true);
-            slotType.GetField("HarborId").SetValue(slot, home.GetInstanceID());
+            slotType.GetField("HarborId").SetValue(slot, home.GetEntityId());
             slotType.GetField("Berth").SetValue(slot, berth);
             typeof(NavalExpeditionCommander).GetField("transport", hidden).SetValue(commander, transport);
             typeof(NavalExpeditionCommander).GetField("returnHarbor", hidden).SetValue(commander, home);
@@ -347,7 +347,7 @@ namespace RiskAI.Tests
             object slot = System.Activator.CreateInstance(slotType);
             slotType.GetField("CommandId").SetValue(slot, submitted.CommandId);
             slotType.GetField("Waiting").SetValue(slot, true);
-            slotType.GetField("HarborId").SetValue(slot, home.GetInstanceID());
+            slotType.GetField("HarborId").SetValue(slot, home.GetEntityId());
             slotType.GetField("Berth").SetValue(slot, SubmittedBerth(transport));
             typeof(NavalExpeditionCommander).GetField("transport", hidden).SetValue(commander, transport);
             typeof(NavalExpeditionCommander).GetField("returnHarbor", hidden).SetValue(commander, home);
@@ -400,11 +400,11 @@ namespace RiskAI.Tests
             object sail = System.Activator.CreateInstance(slotType);
             slotType.GetField("CommandId").SetValue(sail, submitted.CommandId);
             slotType.GetField("Waiting").SetValue(sail, true);
-            slotType.GetField("HarborId").SetValue(sail, destination.GetInstanceID());
+            slotType.GetField("HarborId").SetValue(sail, destination.GetEntityId());
             object returning = System.Activator.CreateInstance(slotType);
             slotType.GetField("CommandId").SetValue(returning, 7);
             slotType.GetField("Waiting").SetValue(returning, true);
-            slotType.GetField("HarborId").SetValue(returning, home.GetInstanceID());
+            slotType.GetField("HarborId").SetValue(returning, home.GetEntityId());
             typeof(NavalExpeditionCommander).GetField("transport", hidden).SetValue(commander, transport);
             typeof(NavalExpeditionCommander).GetField("destination", hidden).SetValue(commander, destination);
             typeof(NavalExpeditionCommander).GetField("sailDisembark", hidden).SetValue(commander, sail);

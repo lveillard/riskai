@@ -38,7 +38,11 @@ $riskRoot=Split-Path $PSScriptRoot -Parent
 $riskProject=Join-Path $riskRoot 'RiskAI'
 $riskLogs=Join-Path $riskProject 'Logs'
 $riskResults=Join-Path $riskRoot 'TestResults'
-$riskCli=if ($env:RISKAI_UNITY_CLI) { $env:RISKAI_UNITY_CLI } else { 'C:\Program Files\Unity Hub\resources\cli\unity.exe' }
+# Standalone Unity CLI first; Hub 3 bundled its own copy, Hub 4 does not.
+$riskCli=if ($env:RISKAI_UNITY_CLI) { $env:RISKAI_UNITY_CLI } else {
+  @((Join-Path $env:LOCALAPPDATA 'Unity\bin\unity.exe'),'C:\Program Files\Unity Hub\resources\cli\unity.exe') |
+    Sort-Object { -not (Test-Path -LiteralPath $_) } | Select-Object -First 1
+}
 
 function Get-RiskVersion {
   $file=Join-Path $riskRoot 'VERSION'

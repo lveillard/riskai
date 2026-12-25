@@ -20,7 +20,10 @@ Shader "RiskAI/ImportedWater"
    V Vert(A a){V o;VertexPositionInputs p=GetVertexPositionInputs(a.p.xyz);o.p=p.positionCS;o.w=p.positionWS;o.fog=ComputeFogFactor(o.p.z);return o;}
    half4 Frag(V i):SV_Target
    {
-    float3 coast=RiskCoastSurface(i.w.xz)*(1-smoothstep(4,24,RiskOutsidePlayable(i.w.xz)));
+    // The shallow band follows 2.56 m source cells; reading it at a warped point
+    // rounds the square halos around islands and harbours.
+    float2 meander=float2(WaterNoise(i.w.xz*.21+4.7),WaterNoise(i.w.xz*.21+23.1))-.5;
+    float3 coast=RiskCoastSurface(i.w.xz+meander*4.2)*RiskCoastOutsideFade(i.w.xz,WaterNoise(i.w.xz*.05+8.3));
     half4 color=RiskWater(i.w,i.p,float3(0,1,0),0,0,coast.b);
     // Fine blue grain keeps source shallows alive without tinting whole W3E
     // quads or drawing a sine ridge along quantized coast-field contours.

@@ -9,7 +9,7 @@ la analítica preexistente de Cloudflare ([validación v0.34](docs/VALIDATION-RI
 Sigue pendiente la prueba con touchpad y móvil físicos.
 [Validación v0.30](docs/VALIDATION-RIESGUS-v0.30.md) · [Mediciones de rendimiento](docs/audits/PERFORMANCE-PARETO-v0.28.md).
 
-Prototipo RTS local de conquista por ciudades, inspirado en mapas Risk de Warcraft III. Unity 6.3 LTS (6000.3.23f1), URP y arte propio/CC0. Abre **Play-Riesgus.cmd** para jugar la compilación local. Al clonar el repositorio, genera primero el ejecutable con `scripts/Unity.ps1 -Action Build`.
+Prototipo RTS local de conquista por ciudades, inspirado en mapas Risk de Warcraft III. Unity 6.7 LTS (6000.7.1f1), URP y arte propio/CC0. Abre **Play-Riesgus.cmd** para jugar la compilación local. Al clonar el repositorio, genera primero el ejecutable con `scripts/Unity.ps1 -Action Build`.
 
 La v0.26 presenta la interfaz Riesgus y un onboarding de campaña de 5 s: la cuenta atrás muestra tres hitos —seleccionar una ciudad y reclutar, asegurar el relevo aliado, y obtener oro y refuerzos— antes de liberar el campo de batalla.
 

@@ -67,7 +67,7 @@ namespace RiskAI.Tests
             foreach(var kind in UnitCatalog.HarborUnits)Assert.That(root.Q<Button>("Recruit "+kind),Is.Not.Null);
             Assert.That(root.Q<Button>("Build ship Frigate"),Is.Not.Null);
             Assert.That(root.Q<Button>("Build ship Transport"),Is.Not.Null);
-            Assert.That(root.Q<VisualElement>("HUD building queue "+port.GetInstanceID()),Is.Not.Null,
+            Assert.That(root.Q<VisualElement>("HUD building queue "+port.GetEntityId()),Is.Not.Null,
                 "The selected imported port must expose its shared land/naval queue above the building.");
             var city=battle.Towns.First(item=>!item.IsPort);city.State.Owner=0;
             controller.SelectTown(city,true);yield return null;

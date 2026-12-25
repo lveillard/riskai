@@ -1,6 +1,6 @@
 # RiskAI · proyecto Unity · v0.18
 
-Unity **6000.3.23f1**. `Prepare playable scene` crea dos escenas: `FrontEnd` (índice 0) y `LasMarcas` (índice 1). La primera sólo configura una partida; el bootstrap de batalla no crea superficie, NavMesh ni sesión hasta `FrontEndController.StartBattle()` carga Las Marcas. **RiskAI > Build Windows prototype** genera `../Builds/Windows-v0.18/RiskAI.exe`.
+Unity **6000.7.1f1**. `Prepare playable scene` crea dos escenas: `FrontEnd` (índice 0) y `LasMarcas` (índice 1). La primera sólo configura una partida; el bootstrap de batalla no crea superficie, NavMesh ni sesión hasta `FrontEndController.StartBattle()` carga Las Marcas. **RiskAI > Build Windows prototype** genera `../Builds/Windows-v0.18/RiskAI.exe`.
 
 ## Límites del código
 

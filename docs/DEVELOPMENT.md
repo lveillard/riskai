@@ -7,9 +7,9 @@ Todos los comandos se ejecutan desde la raíz del repositorio en PowerShell.
 
 | Herramienta | Versión | Notas |
 | --- | --- | --- |
-| Unity Editor | **6000.3.23f1** | La fija `RiskAI/ProjectSettings/ProjectVersion.txt`. Instálala desde Unity Hub en la carpeta estándar (`C:\Program Files\Unity\Hub\Editor\6000.3.23f1`). |
+| Unity Editor | **6000.7.1f1** | La fija `RiskAI/ProjectSettings/ProjectVersion.txt`. Instálala desde Unity Hub en la carpeta estándar (`C:\Program Files\Unity\Hub\Editor\6000.7.1f1`). |
 | Módulos Unity | Web Build Support (WebGL), Windows Build Support | Web es obligatorio para `BuildWeb`. |
-| Unity Hub | con su CLI (`C:\Program Files\Unity Hub\resources\cli\unity.exe`) | `scripts/Unity.ps1` lo usa. Otra ruta: variable `RISKAI_UNITY_CLI`. |
+| CLI de Unity | `%LOCALAPPDATA%\Unity\bin\unity.exe` | `scripts/Unity.ps1` la usa; si no existe, prueba la del Hub antiguo (`C:\Program Files\Unity Hub\resources\cli\unity.exe`). Otra ruta: variable `RISKAI_UNITY_CLI`. |
 | Python | 3.14 (probado con 3.14.3) | Los tests y herramientas usan la biblioteca estándar. Los `check_*.py`/`measure_web_resources.py` necesitan además `pip install playwright` y Edge. |
 | Node.js | 24 (probado con 24.11) | Tests `.cjs`/`.mjs` y despliegue Cloudflare (`npx wrangler`). |
 | Git LFS | 3.7+ | Solo el audio nuevo (`*.wav`, `*.ogg`, `*.mp3`) va por LFS. Ejecuta `git lfs install --local` una vez tras clonar. |
@@ -23,7 +23,7 @@ Todos los comandos se ejecutan desde la raíz del repositorio en PowerShell.
 3. Prepara las escenas: `.\scripts\Unity.ps1 -Action Prepare`.
 4. Comprueba la compilación rápida: `python scripts/quick_compile.py`.
 5. Opcional, para merges de escenas y prefabs:
-   `git config merge.unityyamlmerge.driver '"C:/Program Files/Unity/Hub/Editor/6000.3.23f1/Editor/Data/Tools/UnityYAMLMerge.exe" merge -p %O %B %A %A'`
+   `git config merge.unityyamlmerge.driver '"C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/Tools/UnityYAMLMerge.exe" merge -p %O %B %A %A'`
 
 ## Regla: un solo Unity por proyecto
 
@@ -60,7 +60,7 @@ y puede usarse en paralelo.
 
 Tras `Test`/`PlayTests`, el script imprime una línea con total/aprobados/fallidos/omitidos/duración,
 los primeros 20 tests fallidos y las rutas del XML y del log. El código de salida es el de Unity.
-`RISKAI_UNITY_CLI` cambia la ruta de la CLI de Unity Hub y `RISKAI_UNITY_EDITOR` la del editor
+`RISKAI_UNITY_CLI` cambia la ruta de la CLI de Unity y `RISKAI_UNITY_EDITOR` la del editor
 que usa `quick_compile.py` (carpeta `Editor`, su `Data` o `Unity.exe`).
 
 ## Entrada de cámara compartida
@@ -103,7 +103,7 @@ $exe = "Builds\Windows-v$(Get-Content VERSION)\RiskAI.exe"
 Revisión de arte en el editor, sin build (con el editor cerrado):
 
 ```powershell
-& "C:\Program Files\Unity Hub\resources\cli\unity.exe" run "$PWD\RiskAI" -- -executeMethod RiskAI.Editor.RiskArtReview.Capture --riskai-art-output "$PWD\Captures\art-review" --riskai-map europe --riskai-art-tag before -logFile "$PWD\RiskAI\Logs\art-review.log"
+& "$env:LOCALAPPDATA\Unity\bin\unity.exe" run "$PWD\RiskAI" -- -executeMethod RiskAI.Editor.RiskArtReview.Capture --riskai-art-output "$PWD\Captures\art-review" --riskai-map europe --riskai-art-tag before -logFile "$PWD\RiskAI\Logs\art-review.log"
 ```
 
 También desde el menú *RiskAI > Review > Capture art review*.
@@ -144,7 +144,7 @@ No hay una tabla C# que copiar. Parity with v0.33 was verified by the golden fix
    `RiskAI.Core` (`preserve="all"`). Sin eso, el stripping de IL2CPP/WebGL puede quitar
    los setters que Newtonsoft rellena por reflexión y `UnitCatalog.Bind` no arranca. El
    player de WebGL fija `managedStrippingLevel` en Minimal (el valor por defecto de IL2CPP
-   en Unity 6.3, entero 4). No se sube de nivel: `link.xml` sigue siendo la red de seguridad
+   en Unity 6.7, entero 4). No se sube de nivel: `link.xml` sigue siendo la red de seguridad
    del contrato.
 
 ## Normas del repositorio

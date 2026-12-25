@@ -69,7 +69,7 @@ namespace RiskAI
         readonly Stack<Army> spareArmies = new Stack<Army>(4);
         readonly Dictionary<int, Army> armyOf = new Dictionary<int, Army>(64);
         readonly Dictionary<int, float> recovering = new Dictionary<int, float>(16);
-        readonly Dictionary<int, float> avoidUntil = new Dictionary<int, float>(16);
+        readonly Dictionary<EntityId, float> avoidUntil = new Dictionary<EntityId, float>(16);
         readonly Dictionary<long, float> unreachableUntil = new Dictionary<long, float>(64);
         readonly List<int> scratchKeys = new List<int>(16);
         readonly Dictionary<int,int> countryTotals = new Dictionary<int,int>();
@@ -617,7 +617,7 @@ namespace RiskAI
                     army.RequiredPower = defense * profile.AttackMargin;
                     var decision = AiTargetScoring.Wave(gatheredPower, army.RequiredPower, gathered, army.Units.Count, session.BattleTime - army.StartedAt, profile.GatherTimeout);
                     if (decision == AiWaveDecision.Launch) Launch(army, profile);
-                    else if (decision == AiWaveDecision.Abort) { avoidUntil[army.Target.GetInstanceID()] = session.BattleTime + AvoidSeconds; ReleaseArmy(i); }
+                    else if (decision == AiWaveDecision.Abort) { avoidUntil[army.Target.GetEntityId()] = session.BattleTime + AvoidSeconds; ReleaseArmy(i); }
                     else if (wave.Count > 0) BattleSession.GiveFormation(wave, army.Stage, true, false);
                 }
                 else
@@ -626,7 +626,7 @@ namespace RiskAI
                     if (AiTargetScoring.ShouldRetreat(power, defense, profile.ArmyRetreatRatio) &&
                         FlatDistanceSquared(ArmyCenter(army), army.Target.ClaimPoint) <= 25f * 25f)
                     {
-                        avoidUntil[army.Target.GetInstanceID()] = session.BattleTime + AvoidSeconds;
+                        avoidUntil[army.Target.GetEntityId()] = session.BattleTime + AvoidSeconds;
                         Retreat(army);
                         ReleaseArmy(i);
                         continue;
@@ -871,7 +871,7 @@ namespace RiskAI
             {
                 var town = session.Towns[index];
                 if (!town || town.State.Owner == team) continue;
-                if (avoidUntil.TryGetValue(town.GetInstanceID(), out float until) && until > session.BattleTime) continue;
+                if (avoidUntil.TryGetValue(town.GetEntityId(), out float until) && until > session.BattleTime) continue;
                 int owner = town.State.Owner, country = town.State.Country;
                 int total = country >= 0 && countryTotals.TryGetValue(country, out int foundTotal) ? foundTotal : 0;
                 int owned = country >= 0 && countryOwned.TryGetValue(country, out int foundOwned) ? foundOwned : 0;

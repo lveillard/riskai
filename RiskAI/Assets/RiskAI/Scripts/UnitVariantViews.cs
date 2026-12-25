@@ -232,10 +232,7 @@ namespace RiskAI
             Shape(root,PrimitiveType.Cube,"Artillery shield rim",new Vector3(0,1.3f,.37f),new Vector3(1.24f,.06f,.07f),Steel);
             for(int side=-1;side<=1;side+=2)
             {
-                var wheel=Shape(root,PrimitiveType.Cylinder,"Artillery spoked wheel",new Vector3(side*.66f,.56f,.05f),new Vector3(1.1f,.07f,1.1f),DarkWood);
-                wheel.transform.localRotation=Quaternion.Euler(0,0,90);
-                var tyre=Shape(root,PrimitiveType.Cylinder,"Artillery iron tyre",new Vector3(side*.7f,.56f,.05f),new Vector3(1.16f,.03f,1.16f),Iron);
-                tyre.transform.localRotation=Quaternion.Euler(0,0,90);
+                VisualFactory.SpokedWheel(root,"Artillery spoked wheel",new Vector3(side*.69f,.57f,.05f),.57f,.13f,10,DarkWood,Iron);
                 var hub=Shape(root,PrimitiveType.Cylinder,"Artillery wheel hub",new Vector3(side*.76f,.56f,.05f),new Vector3(.22f,.04f,.22f),Steel);
                 hub.transform.localRotation=Quaternion.Euler(0,0,90);
             }

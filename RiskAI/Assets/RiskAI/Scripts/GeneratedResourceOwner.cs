@@ -55,16 +55,16 @@ namespace RiskAI
             var owner = For(root);
             // Snapshot the meshes the renderers use before batching: the only new mesh after the
             // call is the combined one, so it is never confused with a shared or authored asset.
-            var before = new HashSet<int>();
+            var before = new HashSet<EntityId>();
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
-                if (filter.sharedMesh) before.Add(filter.sharedMesh.GetInstanceID());
+                if (filter.sharedMesh) before.Add(filter.sharedMesh.GetEntityId());
             StaticBatchingUtility.Combine(root.gameObject);
-            var batched = new HashSet<int>();
+            var batched = new HashSet<EntityId>();
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 var mesh = filter.sharedMesh;
                 if (!mesh) continue;
-                int id = mesh.GetInstanceID();
+                var id = mesh.GetEntityId();
                 if (before.Contains(id) || !batched.Add(id)) continue;
                 owner.Track(mesh);
             }

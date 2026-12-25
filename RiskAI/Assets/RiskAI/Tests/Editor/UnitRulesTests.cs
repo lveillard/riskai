@@ -222,9 +222,9 @@ namespace RiskAI.Tests
             slot = new DisembarkConfirmation.Slot { CommandId = 4, Waiting = true };
             Assert.That(DisembarkConfirmation.Advance(ref slot, 0, false, true, false), Is.EqualTo(DisembarkConfirmation.Status.Rejected));
             Assert.That(slot.Waiting, Is.False, "Waiting drops only when a stored result arrives");
-            var attributed = new DisembarkConfirmation.Slot { Waiting = true, HarborId = 3, CommandId = 4 };
-            Assert.That(DisembarkConfirmation.ForHarbor(attributed, 3), Is.True);
-            Assert.That(DisembarkConfirmation.ForHarbor(attributed, 9), Is.False, "an old result is not a confirmation for a different harbor");
+            var attributed = new DisembarkConfirmation.Slot { Waiting = true, HarborId = UnityEngine.EntityId.FromULong(3), CommandId = 4 };
+            Assert.That(DisembarkConfirmation.ForHarbor(attributed, UnityEngine.EntityId.FromULong(3)), Is.True);
+            Assert.That(DisembarkConfirmation.ForHarbor(attributed, UnityEngine.EntityId.FromULong(9)), Is.False, "an old result is not a confirmation for a different harbor");
         }
 
         [Test]

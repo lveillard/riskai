@@ -8,8 +8,8 @@ namespace RiskAI
     public sealed partial class BattleHud
     {
         VisualElement worldQueues;
-        readonly Dictionary<int,WorldQueue> worldQueueViews=new Dictionary<int,WorldQueue>();
-        readonly List<int> expiredQueues=new List<int>();
+        readonly Dictionary<UnityEngine.EntityId,WorldQueue> worldQueueViews=new Dictionary<UnityEngine.EntityId,WorldQueue>();
+        readonly List<UnityEngine.EntityId> expiredQueues=new List<UnityEngine.EntityId>();
 
         void BuildWorldQueues(VisualElement root)
         {
@@ -27,10 +27,10 @@ namespace RiskAI
             // Ownership/lifetime is still reconciled while a modal hides the layer.
             foreach(var town in session.Towns)
                 if(town&&!(town.IsPort&&town.Port)&&town.State.Owner==0&&town.QueueCount>0)
-                    EnsureWorldQueue(town.GetInstanceID(),town,null);
+                    EnsureWorldQueue(town.GetEntityId(),town,null);
             if(session.Naval)foreach(var harbor in session.Naval.Harbors)
                 if(harbor&&harbor.Owner==0&&(harbor.QueueCount>0||(harbor.IsImportedPort&&harbor.LinkedTown&&harbor.LinkedTown.QueueCount>0)))
-                    EnsureWorldQueue(harbor.GetInstanceID(),null,harbor);
+                    EnsureWorldQueue(harbor.GetEntityId(),null,harbor);
             expiredQueues.Clear();
             foreach(var pair in worldQueueViews)
             {
@@ -38,10 +38,10 @@ namespace RiskAI
                 if(!view.Owned||view.Count==0) { view.Root.RemoveFromHierarchy();expiredQueues.Add(pair.Key);continue; }
                 if(visible)view.Refresh(this);
             }
-            foreach(int key in expiredQueues)worldQueueViews.Remove(key);
+            foreach(var key in expiredQueues)worldQueueViews.Remove(key);
         }
 
-        void EnsureWorldQueue(int id,Settlement town,Harbor harbor)
+        void EnsureWorldQueue(UnityEngine.EntityId id,Settlement town,Harbor harbor)
         {
             if(worldQueueViews.ContainsKey(id))return;
             var view=new WorldQueue(town,harbor,id);worldQueueViews.Add(id,view);worldQueues.Add(view.Root);
@@ -60,7 +60,7 @@ namespace RiskAI
             int LandCount=>town?town.QueueCount:harbor&&harbor.IsImportedPort&&harbor.LinkedTown?harbor.LinkedTown.QueueCount:0;
             int NavalCount=>harbor?harbor.QueueCount:0;
             public int Count=>LandCount+NavalCount;
-            public WorldQueue(Settlement town,Harbor harbor,int id)
+            public WorldQueue(Settlement town,Harbor harbor,UnityEngine.EntityId id)
             {
                 this.town=town;this.harbor=harbor;
                 Root=new VisualElement { name="HUD building queue "+id,pickingMode=PickingMode.Ignore };

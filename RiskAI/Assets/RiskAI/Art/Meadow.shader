@@ -47,33 +47,38 @@ Shader "RiskAI/Meadow"
     float meadowMacro=NaturalFbm(p*.055);
     grass*=lerp(.91,1.16,meadowMacro);
     grass*=lerp(.978,1.022,.5+.5*sin(p.x*.023+p.y*.031));
-    half3 dry=Biome(p*.21,float2(0,0))*half3(.74,.89,.59);
+    // Material repeats follow the warped position, so no tile row lines up across the map.
+    float2 organic=NaturalWarp(p),turned=float2(organic.x*.73+organic.y*.68,-organic.x*.68+organic.y*.73)*.71+9.1;
+    float turn=smoothstep(.36,.64,NaturalNoise(p*.09+5.7));
+    half3 dry=lerp(Biome(organic*.21,float2(0,0)),Biome(turned*.21,float2(0,0)),turn)*half3(.74,.89,.59);
     float meadow=smoothstep(.56,.8,NaturalFbm(b*.061+13))*.42;
     half3 color=lerp(grass,dry,meadow);
     half4 zones=_RiskGroundZonesGrid.w>0?SAMPLE_TEXTURE2D_LOD(_RiskGroundZones,sampler_RiskGroundZones,((p-_RiskGroundZonesGrid.xy)*_RiskGroundZonesGrid.z+.5)*_RiskGroundZonesSize.zw,0):half4(0,0,0,0);
     float autumn=zones.b,arid=zones.g;
     color=lerp(color,dry*half3(1.18,1.03,.78),autumn*.55);
-    color=lerp(color,Biome(p*.16,float2(0,.5))*half3(1.09,.98,.69),arid*.88);
+    color=lerp(color,Biome(organic*.16,float2(0,.5))*half3(1.09,.98,.69),arid*.88);
     // Las Marcas continues into a drier, olive-toned southwest.  Keep this
     // local to the classic layout so Cuatro Riberas retains its own materials.
     float classicSouthwest=zones.r;
     float dryPatch=smoothstep(.40,.78,NaturalFbm(b*.18+float2(31,47)));
-    half3 oliveGround=Biome(p*.18,float2(.5,0))*half3(1.04,.87,.54);
+    // Grassy soil, lifted to the olive tone. (The stratified rock tile used before
+    // reads as rows of paving stones on flat ground.)
+    half3 oliveGround=lerp(RockTile(organic*.18,float2(.5,0)),RockTile(turned*.18,float2(.5,0)),turn)*half3(1.55,1.38,1.45);
     color=lerp(color,oliveGround,classicSouthwest*(.44+.34*dryPatch));
     // Secano life: reddish tilled soil, golden wheat parcels with furrows, and a
     // dry gravel riverbed (FictionalGround.Riverbed evaluates the same curve).
     float redSoil=classicSouthwest*smoothstep(.52,.72,NaturalFbm(b*.12+float2(2.3,8.1)));
-    color=lerp(color,Biome(p*.2,float2(.5,.5))*half3(1.25,.86,.62),redSoil*.45);
-    float parcel=classicSouthwest*smoothstep(.57,.65,NaturalFbm(b*.075+float2(5.5,1.7)));
+    color=lerp(color,Biome(turned*.2,float2(.5,.5))*half3(1.25,.86,.62),redSoil*.45);
+    float parcel=classicSouthwest*smoothstep(.52,.72,NaturalFbm(b*.075+float2(5.5,1.7)));
     float furrow=.5+.5*sin(dot(p,float2(.78,.62))*2.6+NaturalFbm(b*.03)*9);
-    half3 wheat=Biome(p*.24,float2(0,0))*half3(1.32,1.10,.56)*(.84+.3*furrow);
-    color=lerp(color,wheat,parcel*.78);
+    half3 wheat=Biome(organic*.24,float2(0,0))*half3(1.16,1.02,.56)*(.90+.18*furrow);
+    color=lerp(color,wheat,parcel*.66);
     float bedCentre=-73-.1*(b.x+36)+1.5*sin(b.x*.15)+.8*sin(b.x*.41+1.7);
     float bedEnds=smoothstep(-74,-66,b.x)*(1-smoothstep(-8,2,b.x))*(1-step(.5,_RiskExpandedMap));
     float bed=(1-smoothstep(.7,2.1,abs(b.y-bedCentre)+(NaturalFbm(b*.4)-.5)*.6))*bedEnds;
     half3 gravel=RockTile(p*.34,float2(0,0))*half3(1.10,1.02,.90)*(.9+.2*NaturalNoise(p*1.7));
     color=lerp(color,lerp(color*half3(.86,.80,.72),gravel,smoothstep(.35,.8,bed)),bed);
-    half3 dirt=Biome(p*.22,float2(.5,.5))*half3(.78,.89,.82);
+    half3 dirt=Biome(organic*.22,float2(.5,.5))*half3(.78,.89,.82);
     float pond=min(length((b-float2(-11,-30))/float2(8,5)),length((b-float2(16,-4))/float2(3,2)));
     float wet=(1-smoothstep(1.02,1.65,pond+(noise-.5)*.2));
     float woodland=1-smoothstep(3,8,min(abs(b.x-(-10+5*sin(b.y*.095))),abs(b.x-(29+6*sin(b.y*.12)))));
@@ -141,6 +146,8 @@ Shader "RiskAI/Meadow"
    #pragma vertex DepthNormalsVertex
    #pragma fragment DepthNormalsFragment
    #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+   // URP 17.7 asks the shader whether it has a normal map; this one never does.
+   bool UseNormalMap(){return false;}
    #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
    ENDHLSL
   }

@@ -18,9 +18,19 @@ namespace RiskAI
             Color skin=new Color(.78f,.54f,.34f),leather=new Color(.16f,.075f,.035f),metal=new Color(.48f,.52f,.53f);
             Color cloth=VisualFactory.TeamMaterialColor(team),linen=new Color(.86f,.82f,.68f),navy=new Color(.075f,.12f,.17f);
 
-            Transform head=Find(model.transform,"head")??identity;
+            Transform neck=Find(model.transform,"head")??identity;
+            // Raised above the KayKit collar, which otherwise hides the lower half of the face.
+            var head=new GameObject("Sailor head").transform;head.SetParent(neck,false);head.localPosition=new Vector3(0,.15f,0);
             var face=VisualFactory.Shape(head,PrimitiveType.Sphere,"Sailor face",new Vector3(0,-.03f,.015f),new Vector3(.46f,.54f,.45f),skin);
             face.transform.localRotation=Quaternion.identity;
+            Color ink=new Color(.09f,.06f,.05f);
+            for(int side=-1;side<=1;side+=2)
+            {
+                VisualFactory.Shape(head,PrimitiveType.Sphere,"Sailor eye",new Vector3(side*.095f,.0f,.225f),new Vector3(.065f,.095f,.035f),ink);
+                var brow=VisualFactory.Shape(head,PrimitiveType.Cube,"Sailor brow",new Vector3(side*.1f,.085f,.222f),new Vector3(.12f,.026f,.03f),ink);
+                brow.transform.localRotation=Quaternion.Euler(0,side*18,side*8);
+            }
+            VisualFactory.Shape(head,PrimitiveType.Sphere,"Sailor nose",new Vector3(0,-.055f,.245f),new Vector3(.07f,.075f,.07f),new Color(.72f,.47f,.29f));
             // A compact three-corner hat reads as a sailor at game distance without
             // the oversized round head and decorative clutter of the first pass.
             var crown=VisualFactory.Shape(head,PrimitiveType.Cylinder,"Tricorn crown",new Vector3(0,.31f,0),new Vector3(.46f,.15f,.42f),navy);
@@ -33,7 +43,7 @@ namespace RiskAI
             var front=VisualFactory.Shape(head,PrimitiveType.Cube,"Tricorn front brim",new Vector3(0,.33f,.22f),new Vector3(.62f,.055f,.30f),navy);
             front.transform.localRotation=Quaternion.Euler(-18,0,0);
             VisualFactory.Shape(head,PrimitiveType.Cube,"Tricorn team cockade",new Vector3(.18f,.38f,.34f),new Vector3(.15f,.15f,.035f),cloth);
-            VisualFactory.Shape(head,PrimitiveType.Cube,"Sailor neck cloth",new Vector3(0,-.29f,.08f),new Vector3(.40f,.09f,.20f),linen);
+            VisualFactory.Shape(head,PrimitiveType.Cube,"Sailor neck cloth",new Vector3(0,-.40f,.08f),new Vector3(.40f,.09f,.20f),linen);
 
             Transform hand=Find(model.transform,"handslot.r")??identity;
             Transform source=Find(model.transform,"1H_Crossbow");

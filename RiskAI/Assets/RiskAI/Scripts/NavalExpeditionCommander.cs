@@ -45,7 +45,7 @@ namespace RiskAI
             public override bool Equals(object value) => value is TargetPair other&&Equals(other);
             public override int GetHashCode()
             {
-                unchecked{return (source?source.GetInstanceID():0)*397^(destination?destination.GetInstanceID():0);}
+                unchecked{return (source?source.GetEntityId().GetHashCode():0)*397^(destination?destination.GetEntityId().GetHashCode():0);}
             }
         }
         sealed class TownDistanceComparer : IComparer<Settlement>
@@ -648,7 +648,7 @@ namespace RiskAI
         }
         DisembarkConfirmation.Status ConfirmDisembark(ref DisembarkConfirmation.Slot slot, Ship ship, Harbor harbor)
         {
-            int harborId = harbor ? harbor.GetInstanceID() : 0;
+            EntityId harborId = harbor ? harbor.GetEntityId() : EntityId.None;
             Vector3 berth = harbor ? harbor.Berth : default;
             if (harbor && harbor.TryTransportLanding(out _, out var transportBerth)) berth = transportBerth;
             // An older result belongs to the harbor that was ordered, not to whichever dock is nearest now.
@@ -696,13 +696,13 @@ namespace RiskAI
         {
             public int CommandId;
             public bool Waiting;
-            public int HarborId;
+            public EntityId HarborId;
             /// <summary>Transport approach stored with the order. Compared with the ship's route goal; a stall does not change it.</summary>
             public Vector3 Berth;
         }
 
         /// <summary>A stored result counts only for the harbor that was submitted.</summary>
-        public static bool ForHarbor(in Slot slot, int harborId) => !slot.Waiting || slot.HarborId == harborId;
+        public static bool ForHarbor(in Slot slot, EntityId harborId) => !slot.Waiting || slot.HarborId == harborId;
 
         public static Status Advance(ref Slot slot, int submittedId, bool submittedOk, bool hasResult, bool resultAccepted)
         {

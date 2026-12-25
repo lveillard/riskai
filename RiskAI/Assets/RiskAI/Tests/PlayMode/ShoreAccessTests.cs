@@ -152,7 +152,7 @@ namespace RiskAI.Tests
             Assert.That(data.CoastGeometry.MovedVertexCount,Is.GreaterThan(0),map+" must actually round coastal corners.");
             int landChecks=0,waterChecks=0,collisionChecks=0;
             Physics.SyncTransforms();
-            var filters=Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None);
+            var filters=Object.FindObjectsByType<MeshFilter>();
             Assert.That(filters.Count(filter=>filter.sharedMesh&&filter.sharedMesh.name=="Imported water surface"),Is.EqualTo(1),
                 "Transparent imported water must be one continuous mesh so renderer sorting cannot expose chunk rectangles.");
             foreach(var filter in filters)

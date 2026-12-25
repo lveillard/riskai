@@ -37,8 +37,7 @@ namespace RiskAI
             go.transform.SetParent(parent,false);go.transform.position=hit.position;
             var camp=go.AddComponent<CountryCamp>();camp.session=battle;camp.Country=country;
             WorldLife.AddCampfire(parent,hit.position+new Vector3(2.5f,0,3.3f));
-            VisualFactory.Shape(go.transform,PrimitiveType.Cylinder,"Asta",new Vector3(1.1f,1.3f,0),new Vector3(.08f,1.3f,.08f),new Color(.3f,.19f,.09f));
-            camp.banner=VisualFactory.Shape(go.transform,PrimitiveType.Cube,"Estandarte del grupo",new Vector3(1.55f,2.1f,0),new Vector3(.85f,.55f,.06f),Color.white).GetComponent<Renderer>();
+            camp.banner=CampArt.Build(go.transform);
             return camp;
         }
 

@@ -31,6 +31,13 @@ float4 RiskCoastSurfaceData(float2 world)
  return SAMPLE_TEXTURE2D_LOD(_RiskCoastField,sampler_RiskCoastField,uv,0);
 }
 float3 RiskCoastSurface(float2 world){return RiskCoastSurfaceData(world).rgb;}
+// Shore materials end beyond the playable edge along a wandering front (12-60 m),
+// so the end of the map never shows as a line parallel to it.
+float RiskCoastOutsideFade(float2 world,float noise)
+{
+ float outside=RiskOutsidePlayable(world);
+ return 1-smoothstep(4,12+48*noise,outside);
+}
 float RiskSandBlend(float sand)
 {
  return smoothstep(_RiskSandThreshold-.05,_RiskSandThreshold+.05,sand);

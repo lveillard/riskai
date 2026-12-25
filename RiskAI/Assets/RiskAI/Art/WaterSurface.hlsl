@@ -1,5 +1,7 @@
 #ifndef RISK_WATER_SURFACE
 #define RISK_WATER_SURFACE
+// URP 17.7: Lighting.hlsl needs the vertex structs that Core.hlsl declares.
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"

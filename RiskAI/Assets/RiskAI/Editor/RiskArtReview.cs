@@ -123,9 +123,9 @@ namespace RiskAI.Editor
                 Render(camera,readback,directory,prefix+"-match-orange-z22",orange.transform.position,22,55,0);
                 Render(camera,readback,directory,prefix+"-match-tower-z9",home.transform.position,9,55,0);
                 Render(camera,readback,directory,prefix+"-match-z60",Vector3.Lerp(home.transform.position,orange.transform.position,.5f),60,55,0);
-                foreach(var view in UnityEngine.Object.FindObjectsByType<UnitPresentationLodView>(FindObjectsInactive.Exclude,FindObjectsSortMode.None))view.SetGlobalProxy(true);
+                foreach(var view in UnityEngine.Object.FindObjectsByType<UnitPresentationLodView>(FindObjectsInactive.Exclude))view.SetGlobalProxy(true);
                 Render(camera,readback,directory,prefix+"-match-proxy-z100",home.transform.position,100,55,0);
-                foreach(var view in UnityEngine.Object.FindObjectsByType<UnitPresentationLodView>(FindObjectsInactive.Exclude,FindObjectsSortMode.None))view.SetGlobalProxy(false);
+                foreach(var view in UnityEngine.Object.FindObjectsByType<UnitPresentationLodView>(FindObjectsInactive.Exclude))view.SetGlobalProxy(false);
                 var strategic=StrategicMapView.Current;
                 if(strategic)
                 {
@@ -179,13 +179,13 @@ namespace RiskAI.Editor
                 // Close-ups of ground around posts: cities, harbors and camps (--riskai-art-posts).
                 if(Environment.GetCommandLineArgs().Contains("--riskai-art-posts"))
                 {
-                    var towns=UnityEngine.Object.FindObjectsByType<Settlement>(FindObjectsSortMode.InstanceID);
+                    var towns=UnityEngine.Object.FindObjectsByType<Settlement>().OrderBy(town=>town.State.Id,StringComparer.Ordinal).ToArray();
                     int shot=0;
                     foreach(var town in towns.Where(t=>!t.IsPort).Take(4))Render(camera,readback,directory,prefix+"-post-city"+(shot++),town.transform.position,13,55,0);
                     shot=0;
                     foreach(var harbor in NavalWorld.Current.Harbors.Where(h=>h).Take(4))Render(camera,readback,directory,prefix+"-post-harbor"+(shot++),harbor.Landing,14,55,0);
                     shot=0;
-                    foreach(var camp in UnityEngine.Object.FindObjectsByType<CountryCamp>(FindObjectsSortMode.InstanceID).Take(3))Render(camera,readback,directory,prefix+"-post-camp"+(shot++),camp.SpawnPoint,13,55,0);
+                    foreach(var camp in UnityEngine.Object.FindObjectsByType<CountryCamp>().OrderBy(camp=>camp.Country).Take(3))Render(camera,readback,directory,prefix+"-post-camp"+(shot++),camp.SpawnPoint,13,55,0);
                     if(!MapLayout.IsImported)foreach(var ramp in new[]{new Vector2(-32,-4),new Vector2(34,-4),new Vector2(-7,12),new Vector2(55,13),new Vector2(10,30),new Vector2(30,20)})
                         Render(camera,readback,directory,prefix+$"-post-ramp{ramp.x}_{ramp.y}",MapLayout.Point(ramp.x*MapLayout.Spacing,ramp.y*MapLayout.Spacing),26,55,0);
                     if(MapLayout.IsImported)
@@ -348,7 +348,7 @@ namespace RiskAI.Editor
 
         static void SampleIdlePoses()
         {
-            foreach(var animation in UnityEngine.Object.FindObjectsByType<Animation>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            foreach(var animation in UnityEngine.Object.FindObjectsByType<Animation>(FindObjectsInactive.Include))
                 if(animation["Idle"]&&animation["Idle"].clip)animation["Idle"].clip.SampleAnimation(animation.gameObject,.3f);
         }
 

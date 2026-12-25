@@ -302,6 +302,50 @@ namespace RiskAI
                 Shape(root,PrimitiveType.Cube,"Quiver",new Vector3(.15f,1.35f,-.31f),new Vector3(.24f,.75f,.22f),leather);
             }
         }
+        static readonly Dictionary<int,Mesh> wheelMeshes = new Dictionary<int,Mesh>();
+        /// <summary>An open cart wheel standing in the YZ plane: iron tyre, wooden felloe and spokes in one mesh.</summary>
+        public static GameObject SpokedWheel(Transform parent,string name,Vector3 position,float radius,float width,int spokes,Color wood,Color iron)
+        {
+            var go=new GameObject(name);go.transform.SetParent(parent,false);go.transform.localPosition=position;go.transform.localScale=new Vector3(width,radius,radius);
+            go.AddComponent<MeshFilter>().sharedMesh=WheelMesh(spokes);
+            go.AddComponent<MeshRenderer>().sharedMaterials=new[]{Mat(iron),Mat(wood)};return go;
+        }
+        static Mesh WheelMesh(int spokes)
+        {
+            if(wheelMeshes.TryGetValue(spokes,out var found)&&found)return found;
+            const int sides=18;var vertices=new List<Vector3>();var tyre=new List<int>();var timber=new List<int>();
+            // Every quad owns its corners, so RecalculateNormals keeps flat, crisp faces.
+            void Quad(List<int> into,Vector3 a,Vector3 b,Vector3 c,Vector3 d)
+            {
+                int k=vertices.Count;vertices.Add(a);vertices.Add(b);vertices.Add(c);vertices.Add(d);
+                into.Add(k);into.Add(k+1);into.Add(k+2);into.Add(k);into.Add(k+2);into.Add(k+3);
+            }
+            Vector3 At(float angle,float r,float x)=>new Vector3(x,Mathf.Cos(angle)*r,Mathf.Sin(angle)*r);
+            void Band(List<int> into,float inner,float outer,float half)
+            {
+                for(int i=0;i<sides;i++)
+                {
+                    float a=i*Mathf.PI*2/sides,b=(i+1)*Mathf.PI*2/sides;
+                    Quad(into,At(a,outer,-half),At(a,outer,half),At(b,outer,half),At(b,outer,-half));
+                    Quad(into,At(a,inner,half),At(a,inner,-half),At(b,inner,-half),At(b,inner,half));
+                    Quad(into,At(a,inner,half),At(b,inner,half),At(b,outer,half),At(a,outer,half));
+                    Quad(into,At(a,outer,-half),At(b,outer,-half),At(b,inner,-half),At(a,inner,-half));
+                }
+            }
+            Band(tyre,.90f,1f,.5f);Band(timber,.74f,.90f,.42f);
+            for(int s=0;s<spokes;s++)
+            {
+                float angle=s*Mathf.PI*2/spokes;Vector3 along=At(angle,1,0),across=At(angle+Mathf.PI*.5f,.065f,0),depth=Vector3.right*.22f;
+                Vector3 from=along*.06f,to=along*.78f;
+                Quad(timber,from-across+depth,from+across+depth,to+across+depth,to-across+depth);
+                Quad(timber,from+across-depth,from-across-depth,to-across-depth,to+across-depth);
+                Quad(timber,from+across+depth,from+across-depth,to+across-depth,to+across+depth);
+                Quad(timber,from-across-depth,from-across+depth,to-across+depth,to-across-depth);
+            }
+            // RISKAI_SHARED_ASSET: one unit wheel mesh per spoke count (two in use).
+            var mesh=new Mesh{name="Spoked wheel "+spokes,subMeshCount=2};mesh.SetVertices(vertices);mesh.SetTriangles(tyre,0);mesh.SetTriangles(timber,1);
+            mesh.RecalculateNormals();mesh.RecalculateBounds();wheelMeshes[spokes]=mesh;return mesh;
+        }
         public static void MortarModel(Transform root,Color team) => MortarModel(root,team,null);
         public static void MortarModel(Transform root,Color team,Soldier soldier)
         {
@@ -312,8 +356,7 @@ namespace RiskAI
             Shape(root,PrimitiveType.Cube,"Faction panel",new Vector3(0,.56f,-.28f),new Vector3(.78f,.16f,.16f),team);
             for(int side=-1;side<=1;side+=2)
             {
-                var wheel=Shape(root,PrimitiveType.Cylinder,"Iron bound wheel",new Vector3(side*.52f,.34f,0),new Vector3(.64f,.09f,.64f),wood);
-                wheel.transform.localRotation=Quaternion.Euler(0,0,90);
+                SpokedWheel(root,"Iron bound wheel",new Vector3(side*.53f,.34f,0),.33f,.11f,6,wood,new Color(.20f,.21f,.22f));
                 var hub=Shape(root,PrimitiveType.Cylinder,"Iron wheel hub",new Vector3(side*.63f,.34f,0),new Vector3(.18f,.025f,.18f),metal);
                 hub.transform.localRotation=Quaternion.Euler(0,0,90);
             }

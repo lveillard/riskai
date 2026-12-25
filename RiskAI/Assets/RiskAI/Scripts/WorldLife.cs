@@ -76,7 +76,7 @@ namespace RiskAI
             basePoint.y = MapLayout.Height(basePoint.x, basePoint.z) + .12f;
             for (int i = 0; i < 3; i++)
             {
-                var log = VisualFactory.Shape(root, PrimitiveType.Cylinder, "Campfire log", basePoint + Vector3.up * (.16f + i * .03f), new Vector3(.16f, 1.05f, .16f), new Color(.28f, .12f, .055f));
+                var log = VisualFactory.Shape(root, PrimitiveType.Cylinder, "Campfire log", basePoint + Vector3.up * (.14f + i * .04f), new Vector3(.17f, .56f, .17f), new Color(.20f, .12f, .065f));
                 log.transform.localRotation = Quaternion.Euler(0, i * 60f, 68f);
             }
             var flame = new GameObject("Country campfire flame"); flame.transform.SetParent(root, false); flame.transform.position = basePoint + Vector3.up * .55f;

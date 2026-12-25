@@ -179,7 +179,7 @@ namespace RiskAI
             if(!session.Paused)session.TogglePause();
             yield return new WaitForSecondsRealtime(1.5f);
             var elements=new System.Collections.Generic.List<ReviewElement>();
-            foreach(var document in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+            foreach(var document in FindObjectsByType<UIDocument>())
                 foreach(var element in document.rootVisualElement.Query<VisualElement>().ToList())
                     // Anonymous modal labels can exceed WebGL's console line limit.
                     // Keep actionable controls and the named HUD bounds in the report.
@@ -199,7 +199,7 @@ namespace RiskAI
 
         static void ScrollToEnd(string name)
         {
-            foreach(var document in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+            foreach(var document in FindObjectsByType<UIDocument>())
             {
                 var scroll=document.rootVisualElement.Q<ScrollView>(name);
                 if(scroll!=null){scroll.verticalScroller.value=scroll.verticalScroller.highValue;return;}
@@ -211,7 +211,7 @@ namespace RiskAI
         {
             var battle=BattleSession.Current;
             if(battle)Debug.Log("RISKAI_UI_MODEL: stage="+stage+" tick="+battle.Clock.TickCount+" gold="+battle.Economy.Gold[0]+" paused="+battle.Paused+" timeScale="+Time.timeScale+" realtime="+Time.unscaledTime);
-            foreach(var document in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+            foreach(var document in FindObjectsByType<UIDocument>())
             {
                 foreach(var name in new[]{"HUD header","HUD footer","HUD context","HUD selection column","HUD contextual column","HUD unit portrait","HUD modal panel","HUD modal scroll","Front end content"})
                 {

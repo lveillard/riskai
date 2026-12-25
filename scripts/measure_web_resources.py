@@ -130,7 +130,7 @@ def main():
                 for p in last_processes if p['id'] in first_cpu]
             report['browserMainThreadBusyPercent'] = round(100*(after['TaskDuration']-before['TaskDuration'])/measured_seconds, 1)
             report['jsHeapUsedBytes'] = after.get('JSHeapUsedSize')
-            report['wasmHeapBytes'] = page.evaluate('window.riskaiInstance.Module.HEAPU8.buffer.byteLength')
+            report['wasmHeapBytes'] = page.evaluate('(window.riskaiInstance.Module.HEAPU32 ?? window.riskaiInstance.Module.HEAPU8).buffer.byteLength')
             report['privateMemoryAfter'] = private_memory(last_processes)
             report['gpuAfter'] = gpu_snapshot()
             report['webglRenderer'] = page.evaluate('''() => {const g=document.querySelector('canvas').getContext('webgl2');
