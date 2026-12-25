@@ -93,7 +93,8 @@ Shader "RiskAI/ImportedGround"
     // The shared field changes materials, never land, water or navigation.
     float4 coast=RiskCoastSurfaceData(i.w.xz);
     // The clamped coast field would streak outward; shore materials fade out beyond the edge.
-    coast*=1-smoothstep(4,24,RiskOutsidePlayable(i.w.xz));
+    // The bank and wet bed of an edge lake end within a few metres, as its water does.
+    coast*=1-smoothstep(0,5+9*NaturalNoise(i.w.xz*.13+8.3),RiskOutsidePlayable(i.w.xz));
     half shore=saturate(coast.b);
     half sand=RiskSandBlend(coast.r);
     // Keep beach identity in the shared field. Grain and broken stone alter

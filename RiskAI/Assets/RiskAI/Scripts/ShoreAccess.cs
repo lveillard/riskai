@@ -41,6 +41,10 @@ namespace RiskAI
             surfaceWidth=data!=null?data.width:Mathf.CeilToInt(2*MapLayout.HalfWidth/surfaceStep)+1;
             surfaceHeight=data!=null?data.height:Mathf.CeilToInt(2*MapLayout.HalfDepth/surfaceStep)+1;
             surface=new Color32[surfaceWidth*surfaceHeight];
+            // The source fills everything beyond the playable rectangle with flat placeholder
+            // land. Read the land that is actually drawn there, or the whole map edge gets a
+            // shallow-water band: a straight pale line across open sea.
+            var drawnLand=data!=null?ImportedMapSkirt.For(data).land:null;
             for(int z=0;z<surfaceHeight;z++)for(int x=0;x<surfaceWidth;x++)
             {
                 float wx=surfaceX+x*surfaceStep,wz=surfaceZ+z*surfaceStep;
@@ -53,7 +57,7 @@ namespace RiskAI
                     for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++)
                     {
                         int k=Mathf.Clamp(z+dz,0,data.height-1)*data.width+Mathf.Clamp(x+dx,0,data.width-1);
-                        land|=data.landSamples[k]!=0;water|=data.landSamples[k]==0;
+                        land|=drawnLand[k]!=0;water|=drawnLand[k]==0;
                     }
                     // Source-authored wading shelves can extend beyond the dry
                     // bank. Give that shared water the same shallow optical cue.

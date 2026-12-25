@@ -151,7 +151,7 @@ namespace RiskAI
 
         // ---------------------------------------------------------------- palette and meshes
 
-        enum Cell { Coat, CoatDark, Steel, Iron, Team, Gold, Leather, Wood, Black, TeamDark, Cream, Navy, Hoof, Plume, Count }
+        enum Cell { Coat, CoatDark, Steel, Iron, Team, Gold, Leather, Wood, Black, TeamDark, Cream, Navy, Hoof, Plume, Skin, Count }
 
         sealed class MountStyle
         {
@@ -188,6 +188,7 @@ namespace RiskAI
             pixels[(int)Cell.Black]=new Color(.03f,.03f,.035f);pixels[(int)Cell.TeamDark]=Color.Lerp(teamColor,Color.black,.45f);
             pixels[(int)Cell.Cream]=new Color(.9f,.86f,.76f);pixels[(int)Cell.Navy]=new Color(.08f,.12f,.24f);
             pixels[(int)Cell.Hoof]=new Color(.16f,.14f,.12f);pixels[(int)Cell.Plume]=style.Plume;
+            pixels[(int)Cell.Skin]=new Color(.78f,.54f,.34f);
             for(int i=(int)Cell.Count;i<16;i++)pixels[i]=Color.magenta;
             // RISKAI_SHARED_ASSET: bounded mount palette cache keyed by kind x 16 teams (ResetCaches).
             var texture=new Texture2D(16,1,TextureFormat.RGBA32,false,false){name="Mounted palette "+style.Kind+" "+team,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
@@ -325,8 +326,11 @@ namespace RiskAI
             static void MarineHat(Builder b,MountStyle s)
             {
                 // Face, then a navy tricorn (bicorne with plume for the Marine General).
-                b.Ellipsoid(new Vector3(0,2.64f,-.1f),new Vector3(.3f,.34f,.3f),Quaternion.identity,Cell.Cream);
-                b.Box(new Vector3(0,2.66f,.05f),new Vector3(.18f,.03f,.02f),Quaternion.identity,Cell.Black);
+                b.Ellipsoid(new Vector3(0,2.64f,-.1f),new Vector3(.3f,.34f,.3f),Quaternion.identity,Cell.Skin);
+                for(int side=-1;side<=1;side+=2)b.Box(new Vector3(side*.062f,2.67f,.035f),new Vector3(.045f,.06f,.03f),Quaternion.identity,Cell.Black);
+                b.Ellipsoid(new Vector3(0,2.625f,.05f),new Vector3(.05f,.06f,.06f),Quaternion.identity,Cell.Skin);
+                b.Ellipsoid(new Vector3(0,2.64f,-.16f),new Vector3(.33f,.32f,.26f),Quaternion.identity,Cell.Leather);
+                b.Box(new Vector3(0,2.5f,-.3f),new Vector3(.07f,.22f,.07f),Quaternion.Euler(-14,0,0),Cell.Leather);
                 if(s.Veteran)
                 {
                     b.Ellipsoid(new Vector3(0,2.86f,-.1f),new Vector3(.62f,.22f,.24f),Quaternion.identity,Cell.Navy);

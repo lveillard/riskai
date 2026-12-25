@@ -272,14 +272,22 @@ namespace RiskAI
                 if(PlaceTree(trees.transform,MapLayout.Point(tree.x,tree.z),height,seed,form,-tree.rotationDegrees,horizontalX,horizontalZ,
                     "Source "+sourceType+" · f"+tree.pathingFlags+" · "+tree.lifePercent+"% · #"+tree.sourceRecord))placed++;
                 if(!skirt)continue;
-                // Visual-only copies continue edge woods a few metres past the playable edge.
-                const float band=7f;
+                // Visual-only copies continue edge woods past the playable edge, sparser and
+                // more scattered with distance, so no forest ends on a straight line.
+                const float band=60f;
                 for(int axis=1;axis<4;axis++)
                 {
                     float mx=tree.x,mz=tree.z;
                     if((axis&1)!=0){if(tree.x-bounds.x<band)mx=2*bounds.x-tree.x;else if(bounds.z-tree.x<band)mx=2*bounds.z-tree.x;else continue;}
                     if((axis&2)!=0){if(tree.z-bounds.y<band)mz=2*bounds.y-tree.z;else if(bounds.w-tree.z<band)mz=2*bounds.w-tree.z;else continue;}
                     var edge=ImportedMapSkirt.Clamp(data,mx,mz);
+                    // Each stretch of edge woods reaches a different distance (10-60 m).
+                    float reach=band*Mathf.Lerp(.17f,1,Mathf.SmoothStep(0,1,Mathf.PerlinNoise(edge.x*.045f+5.1f,edge.y*.045f+2.6f)));
+                    float beyond=Vector2.Distance(edge,new Vector2(mx,mz))/reach;
+                    uint roll=unchecked((uint)(seed*4+axis)*2654435761u);
+                    if((roll>>8&1023)/1023f<beyond*1.15f)continue;
+                    mx+=((roll>>18&63)/63f-.5f)*7*beyond;mz+=((roll>>24&63)/63f-.5f)*7*beyond;
+                    edge=ImportedMapSkirt.Clamp(data,mx,mz);
                     if(!data.IsLand(edge.x,edge.y))continue;
                     if(PlaceTree(trees.transform,new Vector3(mx,data.HeightAt(edge.x,edge.y),mz),height*.9f,seed+axis,form,tree.rotationDegrees,horizontalX,horizontalZ,"Horizon edge tree"))horizon++;
                 }

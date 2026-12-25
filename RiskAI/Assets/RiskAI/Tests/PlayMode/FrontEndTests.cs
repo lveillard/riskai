@@ -25,6 +25,7 @@ namespace RiskAI.Tests
             Assert.That(runtime.Root,Is.Not.Null);
             Assert.That(runtime.Theme,Is.Not.Null,"The retained UI must use the portable project theme.");
             Assert.That(runtime.Root.Q("Front end content"),Is.Not.Null);
+            Assert.That(runtime.Root.Q<Label>("Campaign setup eyebrow").resolvedStyle.unityTextGenerator,Is.EqualTo(TextGeneratorType.Standard),"UI text must keep the standard generator; see RtsUiRuntime.Create.");
             Assert.That(runtime.Root.Query<Label>().ToList().Any(label=>label.text=="RIESGUS"),Is.True);
             Assert.That(runtime.Root.Q<Label>("Campaign setup eyebrow").text,Does.StartWith("WAR ROOM"));
             var language=runtime.Root.Q<Button>("Switch language");Assert.That(language.text,Is.EqualTo("ES"));

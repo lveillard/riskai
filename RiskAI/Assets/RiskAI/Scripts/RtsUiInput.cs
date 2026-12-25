@@ -85,6 +85,9 @@ namespace RiskAI
             Root = document.rootVisualElement;
             var chrome=Resources.Load<StyleSheet>("UI/RiskAIChrome");
             if(chrome)Root.styleSheets.Add(chrome);
+            // Unity 6.7 defaults to the advanced text generator, the suspect for glyph
+            // metrics corrupted in 2 of 26 Windows launches. Every panel inherits the 6.3 generator from here.
+            Root.style.unityTextGenerator = TextGeneratorType.Standard;
             Root.pickingMode = PickingMode.Ignore;
             activePanels.Add(this);
             safeRoot = new VisualElement { name = panelName + " safe root", pickingMode = PickingMode.Ignore };

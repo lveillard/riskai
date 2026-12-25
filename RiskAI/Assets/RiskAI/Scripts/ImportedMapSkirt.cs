@@ -98,7 +98,7 @@ namespace RiskAI
                 return new Extruded(data.heightSamples[self],data.waterSamples[self],data.landSamples[self]!=0);
             int dx=Mathf.Abs(x-cx),dz=Mathf.Abs(z-cz);
             // Rows (south/north edges) run along X; columns (west/east edges) along Z.
-            int radius=Mathf.Clamp(Mathf.RoundToInt((Mathf.Max(dx,dz)-4)*.8f),0,64);
+            int radius=Mathf.Clamp(Mathf.RoundToInt((Mathf.Max(dx,dz)-1)*.8f),0,64);
             Extruded Along(bool row)
             {
                 Profile profile=row?(z<cz?e.south:e.north):(x<cx?e.west:e.east);
@@ -111,9 +111,7 @@ namespace RiskAI
             var a=Along(true);var b=Along(false);float t=dz/(float)(dx+dz);
             float fraction=Mathf.Lerp(b.landFraction,a.landFraction,t),level=Mathf.Lerp(b.water,a.water,t);
             // Low-frequency noise keeps the corner land/sea boundary from reading as a straight ray.
-            bool isLand=fraction+(Mathf.PerlinNoise(x*.06f+3.3f,z*.06f+9.1f)-.5f)*.6f>.5f;float height=Mathf.Lerp(b.height,a.height,t);
-            height=isLand?Mathf.Max(height,level+.05f):Mathf.Min(height,level-.2f);
-            return new Extruded(height,level,isLand,fraction);
+            return Shore(fraction,(Mathf.PerlinNoise(x*.06f+3.3f,z*.06f+9.1f)-.5f)*.6f,Mathf.Lerp(b.height,a.height,t),level);
         }
 
         // The widening window makes the land fraction change gradually across an edge
@@ -121,10 +119,16 @@ namespace RiskAI
         // an irregular shore instead of a straight line running to the horizon.
         static Extruded Wavy(Extruded e,int x,int z)
         {
-            bool isLand=e.landFraction+(Mathf.PerlinNoise(x*.05f+13.7f,z*.05f+2.9f)-.5f)*.7f>.5f;
-            if(isLand==e.land)return e;
-            float height=isLand?e.water+.05f:e.water-.2f;
-            return new Extruded(height,e.water,isLand,e.landFraction);
+            return Shore(e.landFraction,(Mathf.PerlinNoise(x*.05f+13.7f,z*.05f+2.9f)-.5f)*.7f,e.height,e.water);
+        }
+        // Land and bed slope through the water level where the land fraction crosses one half.
+        // The waterline then falls between lattice vertices instead of stepping along 2.56 m cells.
+        static Extruded Shore(float fraction,float noise,float height,float level)
+        {
+            float side=fraction+noise-.5f;bool isLand=side>0;
+            float ramp=Mathf.SmoothStep(0,1,Mathf.Abs(side)/.15f);
+            height=isLand?level+Mathf.Lerp(.02f,Mathf.Max(.05f,height-level),ramp):level-Mathf.Lerp(.02f,Mathf.Max(.2f,level-height),ramp);
+            return new Extruded(height,level,isLand,fraction);
         }
         sealed class Profile
         {
