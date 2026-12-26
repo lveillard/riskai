@@ -166,8 +166,17 @@ namespace RiskAI
         public void SelectCamp(CountryCamp camp) { Clear();SelectedCamp=camp;if(camp)camp.Select(true); }
         CountryCamp PickCamp(Vector2 pointer)
         {
-            CountryCamp best=null;float distance=StrategicMapView.Active?10*BattleHud.Scale:24;
-            foreach(var camp in session.Camps)if(camp){var p=cam.WorldToScreenPoint(StrategicMapView.Active?StrategicMapView.SurfaceAnchor(camp.SpawnPoint):camp.SpawnPoint+Vector3.up*.7f);float d=Vector2.Distance(pointer,p);if(p.z>0&&d<distance){best=camp;distance=d;}}
+            CountryCamp best=null;bool strategic=StrategicMapView.Active;float distance=strategic?10*BattleHud.Scale:Mathf.Max(24,16*BattleHud.Scale);
+            foreach(var camp in session.Camps)if(camp)
+            {
+                // Up close the standard and the tent stand well away from the fire: each is a click target.
+                int targets=strategic?1:camp.PickPointCount;
+                for(int i=0;i<targets;i++)
+                {
+                    var p=cam.WorldToScreenPoint(strategic?StrategicMapView.SurfaceAnchor(camp.SpawnPoint):camp.PickPoint(i));
+                    float d=Vector2.Distance(pointer,p);if(p.z>0&&d<distance){best=camp;distance=d;}
+                }
+            }
             return best;
         }
         public void SelectShip(Ship ship,bool append=false)

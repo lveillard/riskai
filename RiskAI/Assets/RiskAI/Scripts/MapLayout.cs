@@ -135,6 +135,7 @@ namespace RiskAI
                 for(int i=0;i<Countries.Length;i++){var c=Imported.countries[i];Countries[i]=new Country(c.name,i,0,Point(c.x,c.z));}
                 for(int i=0;i<Towns.Length;i++){Towns[i]=new City(Imported.cities[i]);Pads[i]=new Vector2(Towns[i].Position.x/Spacing,Towns[i].Position.z/Spacing);}
                 Countries=ApplySharedReinforcementFormula(Countries,Towns);
+                ImportedLandscapeAugment.ApplyBorderRanges(Imported,NaturalBorders.Points);
                 TerrainHydrology.Configure(false);UploadShaderGlobals();return;
             }
             HalfWidth = 72 * Spacing; HalfDepth = (expanded ? 112 : 90) * Spacing;

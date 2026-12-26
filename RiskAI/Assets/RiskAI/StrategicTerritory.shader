@@ -52,12 +52,32 @@ Shader "RiskAI/StrategicTerritory"
                 }
                 return abs(result);
             }
+            float _RiskWaterLevel,_RiskBorderRange;
+            // Texels to the edge of the selected country, positive inside: the zero crossing is a
+            // smooth curve. Near a border between two other countries nothing is selected around the
+            // point, so it reads as far away. Imported maps (_RiskBorderRange > 0) also know the country of water texels.
+            float SelectedDistance(float2 uv)
+            {
+                float2 size=_Regions_TexelSize.zw,t=uv*size-.5,f=frac(t);
+                int2 base=(int2)floor(t);float2 sum=0;float near=0;
+                [unroll] for(int k=0;k<4;k++)
+                {
+                    int2 offset=int2(k&1,k>>1),at=clamp(base+offset,int2(0,0),(int2)size-1);
+                    float4 other=LOAD_TEXTURE2D(_Regions,at);
+                    float d=LOAD_TEXTURE2D(_Borders,at).r*_BorderRange;
+                    float inside=1-step(.5,abs(round(other.b*255)-_SelectedCountry));
+                    float weight=(offset.x?f.x:1-f.x)*(offset.y?f.y:1-f.y)*max(step(.5,other.a),step(1e-5,_RiskBorderRange));
+                    sum+=float2(lerp(-d,d,inside),1)*weight;near=max(near,inside);
+                }
+                return near>.5?sum.x/max(sum.y,1e-4):-_BorderRange;
+            }
             half4 frag(Varyings i):SV_Target
             {
                 float2 uv=(i.world.xz-_MapBounds.xy)/_MapBounds.zw;
                 clip(min(min(uv.x,uv.y),min(1-uv.x,1-uv.y)));
                 float4 cell=SAMPLE_TEXTURE2D(_Regions,sampler_Regions,uv);
-                clip(cell.a-.5);
+                bool shore=_Overview<.5&&_RiskBorderRange>0;
+                clip(shore?i.world.y-_RiskWaterLevel-.05:cell.a-.5);
                 float country=round(cell.b*255),id=round(cell.r*255)+round(cell.g*255)*256;
                 float selected=1-step(.5,abs(country-_SelectedCountry));
                 // Texel distances become screen pixels, so lines keep one width at every zoom
@@ -71,9 +91,14 @@ Shader "RiskAI/StrategicTerritory"
                 float cityLine=Band(pixels.y,.6)*(1-outline);
                 if(_Overview<.5)
                 {
-                    clip(selected-.5);
-                    float border=saturate(inner+outline*.72);
-                    return half4(lerp(half3(1,.79,.28),half3(1,.97,.79),border),lerp(.16,.9,border));
+                    // The selected country stays lit inside a bright rim that fades inwards; every other
+                    // country falls into shade, so the area reads even when it is larger than the screen.
+                    float edge=SelectedDistance(uv)*texelWorld;
+                    float edgePixels=edge/pixelWorld,lit=smoothstep(-.5,.5,edgePixels);
+                    float rimLine=Band(abs(edgePixels),2.6);
+                    half4 inside=half4(1,.80,.30,.08+.34*exp(-max(edge,0)*.55));
+                    half4 area=lerp(half4(.01,.02,.035,.50),inside,lit);
+                    return lerp(area,half4(1,.95,.70,.96),rimLine);
                 }
                 half4 site=SAMPLE_TEXTURE2D(_Palette,sampler_Palette,float2((id+.5)/_PaletteWidth,.5));
                 // Neutral sites (alpha 0) share one muted fill, varied a little per country so

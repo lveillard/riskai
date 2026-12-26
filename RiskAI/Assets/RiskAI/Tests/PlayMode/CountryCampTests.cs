@@ -84,6 +84,28 @@ namespace RiskAI.Tests
         }
 
         [UnityTest]
+        public IEnumerator ClickingTheStandardUpCloseSelectsTheCountryAndShowsItsArea()
+        {
+            var controller=Object.FindFirstObjectByType<RtsController>(FindObjectsInactive.Include);
+            var pick=typeof(RtsController).GetMethod("PickCamp",BindingFlags.Instance|BindingFlags.NonPublic);
+            var camp=battle.Camps[0];var camera=Camera.main;
+            // A close view: the cloth is then far more than one click radius away from the fire.
+            camera.orthographic=true;camera.orthographicSize=8;
+            camera.transform.position=camp.SpawnPoint-camera.transform.forward*60;
+            var cloth=camp.GetComponentsInChildren<Renderer>().First(r=>r.name=="Estandarte del grupo").bounds.center;
+            var tent=camp.GetComponentsInChildren<Renderer>().First(r=>r.name=="Camp canvas tent").bounds.center;
+            Assert.That(pick.Invoke(controller,new object[]{(Vector2)camera.WorldToScreenPoint(cloth)}),Is.SameAs(camp),"The flag itself is a click target.");
+            Assert.That(pick.Invoke(controller,new object[]{(Vector2)camera.WorldToScreenPoint(tent)}),Is.SameAs(camp),"So is the tent.");
+            Assert.That(pick.Invoke(controller,new object[]{(Vector2)camera.WorldToScreenPoint(camp.SpawnPoint+Vector3.right*7)}),Is.Null,"Open ground beside the camp is not.");
+            controller.SelectCamp(camp);
+            Assert.That(StrategicMapView.Current.SelectedCountry,Is.EqualTo(camp.Country));
+            Assert.That(StrategicMapView.Current.TacticalInspectionVisible,Is.True,"The country area shows in the normal view.");
+            controller.Clear();
+            Assert.That(StrategicMapView.Current.TacticalInspectionVisible,Is.False);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator CampsSitCentredAmongTheirCitiesInsideTheirTerritory()
         {
             AssertCampsCentred(battle);

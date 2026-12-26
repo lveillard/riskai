@@ -113,6 +113,33 @@ Shader "RiskAI/ImportedGround"
     half snow=smoothstep(.78,.98,ridge)*smoothstep(.6,.96,n.y);
     half3 snowRock=lerp(rock*half3(1.25,1.35,1.4),half3(.78,.82,.84),.25);
     color=lerp(color,snowRock,snow*.45);
+    // Country borders: each country keeps its own ground tone up to a strip of bare, stony earth
+    // under a dark verge. Where a real river is the border, a shallow stream replaces the strip.
+    float3 border=RiskBorderData(i.w.xz);half stream=0;
+    if(border.x>=0)
+    {
+     half inside=1-saturate(RiskOutsidePlayable(i.w.xz)*.2);
+     half3 tone=border.z<1?lerp(half3(.70,.86,.84),half3(1.24,1.12,.86),saturate(border.z)):
+      border.z<2?lerp(half3(1.24,1.12,.86),half3(.84,1.10,.70),saturate(border.z-1)):lerp(half3(.84,1.10,.70),half3(1.06,.90,.80),saturate(border.z-2));
+     color*=lerp(1,tone,.80*(1-smoothstep(0,50,RiskOutsidePlayable(i.w.xz)))*(1-.75*smoothstep(.55,.85,cold)));
+     float wander=(NaturalFbm(i.w.xz*.42+9.4)-.5)*1.5+(NaturalNoise(i.w.xz*1.9)-.5)*.5;
+     half river=1-smoothstep(3.6,5.2,border.y);
+     half strip=Ragged((1-smoothstep(.55,1.75,border.x+wander))*(1-river),1-grassDetail,.16)*inside;
+     half verge=(1-smoothstep(1.2,3.6,border.x+wander))*(1-river)*inside;
+     color=lerp(color,color*half3(.60,.62,.60),verge*.75);
+     half3 stones=lerp(earth*1.1,pale*half3(.98,.90,.74),smoothstep(.35,.7,NaturalNoise(i.w.xz*1.3+2.2)));
+     color=lerp(color,stones,strip*.90*(1-ridge));
+     // Border ranges: grey broken rock instead of the turf's tone.
+     color=lerp(color,lerp(rock,dot(rock,RiskLuma).xxx,.75)*(1.15+.8*NaturalNoise(i.w.xz*.9+5.1)),smoothstep(.12,.60,ridge)*.85*inside);
+     float bank=border.y+wander*.75;
+     half3 gravel=lerp(earth*.8,pale*half3(.72,.68,.58),.55);
+     color=lerp(color,gravel,(1-smoothstep(1.9,3.1,bank))*inside*.92);
+     stream=(1-smoothstep(1.35,1.65,bank))*inside;
+     half ripple=NaturalNoise(i.w.xz*float2(1.7,1.7)+_Time.y*float2(.55,-.40))*.6+NaturalNoise(i.w.xz*3.9-_Time.y*float2(.35,.62))*.4;
+     half3 streamColor=lerp(half3(.055,.20,.27),half3(.11,.34,.40),smoothstep(.2,1.5,bank));
+     streamColor+=smoothstep(.62,.80,ripple)*half3(.20,.26,.27);
+     color=lerp(color,streamColor,stream*.94);
+    }
     // Source water flags seed a continuous bank band through the waterline.
     // The shared field changes materials, never land, water or navigation.
     float4 coast=RiskCoastSurfaceData(i.w.xz);

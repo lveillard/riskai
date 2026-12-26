@@ -358,8 +358,103 @@ namespace RiskAI
                     if(PlaceTree(trees.transform,new Vector3(mx,data.HeightAt(edge.x,edge.y),mz),height*.9f,seed+axis,form,tree.rotationDegrees,horizontalX,horizontalZ,"Horizon edge tree"))horizon++;
                 }
             }
-            trees.name="Source tree destructibles · "+placed+" visible · "+dead+" destroyed · "+thinned+" biome-thinned · "+horizon+" horizon";
+            int border=CreateBorderWoods(trees.transform,data),crags=CreateBorderCrags(trees.transform,data);placed+=border;
+            trees.name="Source tree destructibles · "+placed+" visible · "+dead+" destroyed · "+thinned+" biome-thinned · "+horizon+" horizon · "+border+" border · "+crags+" crags";
             if(placed+horizon>0)GeneratedResourceOwner.CombineStaticBatches(trees.transform);
+        }
+        /// <summary>
+        /// Broken lines of trees along the country borders: woods where nothing else separates two
+        /// countries, firs on the ranges and a few trees on the river banks. Visual only, like the source trees.
+        /// </summary>
+        static int CreateBorderWoods(Transform trees,ImportedMapData data)
+        {
+            const int limit=700;const float spacing=4.6f;int placed=0;
+            var taken=new Dictionary<Vector2Int,Vector2>();var points=NaturalBorders.Points;
+            for(int i=0;i<points.Count&&placed<limit;i++)
+            {
+                var border=points[i];int seed=i*7+3;uint roll=unchecked((uint)seed*2654435761u);
+                float chance=(roll>>8&1023)/1023f,offset=(roll>>18&63)/63f*2-1;
+                // Gaps open where the noise is low, so every border keeps wide natural passages.
+                float grove=Mathf.PerlinNoise(border.Position.x*.045f+61.3f,border.Position.y*.045f+23.9f);
+                if(chance>Mathf.InverseLerp(.28f,.52f,grove)*(border.Kind==BorderKind.Woods?1:border.Kind==BorderKind.Mountains?.45f:.35f))continue;
+                var p=border.Position+border.Across*(border.Kind==BorderKind.River?(offset<0?-3.4f:3.4f)+offset*.6f:offset*1.3f);
+                float size=.44f+.22f*((roll>>24&63)/63f);
+                if(!data.IsLand(p.x,p.y)||!ClearOfPosts(p.x,p.y,1.7f*size,data)||!ClearOfCamps(p.x,p.y,data))continue;
+                var cell=new Vector2Int(Mathf.FloorToInt(p.x/spacing),Mathf.FloorToInt(p.y/spacing));bool crowded=false;
+                for(int dz=-1;dz<=1&&!crowded;dz++)for(int dx=-1;dx<=1;dx++)
+                    if(taken.TryGetValue(cell+new Vector2Int(dx,dz),out var other)&&(other-p).sqrMagnitude<spacing*spacing){crowded=true;break;}
+                if(crowded)continue;
+                var wanted=border.Kind==BorderKind.Mountains?BiomeVegetation.ImportedTreeForm.Fir:BiomeVegetation.ImportedTreeForm.Oak;
+                if(!BiomeTree(data,wanted,p.x,p.y,seed,out var form,out float heightScale))continue;
+                if(!PlaceTree(trees,MapLayout.Point(p.x,p.y),4.2f*(size+.18f)*heightScale,seed,form,(roll>>12&255)*1.41f,size+.1f,size+.1f,CanopyOcclusion.BorderTreeName))continue;
+                taken[cell]=p;placed++;
+            }
+            return placed;
+        }
+        /// <summary>Bare peaks along the summits of the border ranges, apart enough to leave passes. Visual only.</summary>
+        static int CreateBorderCrags(Transform root,ImportedMapData data)
+        {
+            const int limit=260;const float spacing=5.2f;int placed=0;
+            var taken=new List<Vector2>();var points=NaturalBorders.Points;
+            Material stone=WorldArt.Painted(2,new Color(2.3f,2.05f,1.75f),.30f,false,true),snow=VisualFactory.Mat(new Color(.86f,.90f,.94f));
+            for(int i=0;i<points.Count&&placed<limit;i++)
+            {
+                if(points[i].Kind!=BorderKind.Mountains)continue;
+                uint roll=unchecked((uint)(i*11+5)*2654435761u);
+                var p=points[i].Position+points[i].Across*((roll>>8&255)/255f*2-1)*1.6f;
+                // Peaks stand only where the range really rises, so they leave cities and camps clear.
+                float height=ImportedLandscapeAugment.RockSnowWeightAt(data,p.x,p.y);
+                if(height<.30f||!data.IsLand(p.x,p.y))continue;
+                bool crowded=false;foreach(var other in taken)if((other-p).sqrMagnitude<spacing*spacing){crowded=true;break;}
+                if(crowded)continue;
+                taken.Add(p);placed++;
+                float size=Mathf.Lerp(.9f,1.5f,height)*(.85f+.3f*((roll>>16&255)/255f));
+                var crag=new GameObject(CanopyOcclusion.BorderCragName);crag.transform.SetParent(root,false);
+                crag.transform.localPosition=MapLayout.Point(p.x,p.y)+Vector3.down*.35f;
+                crag.transform.localRotation=Quaternion.Euler(0,(roll>>24)*1.41f,0);crag.transform.localScale=new Vector3(size,size*1.05f,size);
+                crag.AddComponent<MeshFilter>().sharedMesh=Crag((int)(roll>>5&3));
+                // Mediterranean and desert ranges stay bare; the others keep snow on top.
+                var biome=TerrainBiomes.Sample(p.x,p.y);
+                crag.AddComponent<MeshRenderer>().sharedMaterials=new[]{stone,biome.Arid<.45f&&height>.42f?snow:stone};
+            }
+            return placed;
+        }
+        static readonly Mesh[] crags=new Mesh[4];
+        // A jagged faceted peak with two lower shoulders: rock in submesh 0, its cap in submesh 1.
+        static Mesh Crag(int variant)
+        {
+            if(crags[variant])return crags[variant];
+            var random=new System.Random(911+variant*37);var vertices=new List<Vector3>();var rock=new List<int>();var cap=new List<int>();
+            float Next(float a,float b)=>Mathf.Lerp(a,b,(float)random.NextDouble());
+            void Face(List<int> target,Vector3 a,Vector3 b,Vector3 c){int k=vertices.Count;vertices.Add(a);vertices.Add(b);vertices.Add(c);target.Add(k);target.Add(k+1);target.Add(k+2);}
+            void Peak(Vector3 origin,float radius,float height,bool snowy)
+            {
+                const int sides=7;float[] ring={1,.62f,.30f},level={0,.42f,.70f};var points=new Vector3[3,sides];
+                for(int r=0;r<3;r++)for(int s=0;s<sides;s++)
+                {
+                    float angle=(s+Next(-.28f,.28f)+r*.35f)*Mathf.PI*2/sides,reach=radius*ring[r]*Next(.80f,1.18f);
+                    points[r,s]=origin+new Vector3(Mathf.Cos(angle)*reach,height*level[r]*(r==0?1:Next(.86f,1.14f)),Mathf.Sin(angle)*reach);
+                }
+                var top=origin+new Vector3(Next(-.12f,.12f)*radius,height,Next(-.12f,.12f)*radius);
+                for(int s=0;s<sides;s++)
+                {
+                    int n=(s+1)%sides;
+                    for(int r=0;r<2;r++){Face(rock,points[r,s],points[r+1,s],points[r,n]);Face(rock,points[r,n],points[r+1,s],points[r+1,n]);}
+                    Face(snowy?cap:rock,points[2,s],top,points[2,n]);
+                }
+            }
+            Peak(Vector3.zero,1.75f,Next(2.5f,3.1f),true);
+            float turn=Next(0,Mathf.PI*2);
+            Peak(new Vector3(Mathf.Cos(turn),0,Mathf.Sin(turn))*1.35f,1.15f,Next(1.3f,1.8f),false);
+            Peak(new Vector3(Mathf.Cos(turn+2.5f),0,Mathf.Sin(turn+2.5f))*1.4f,1.0f,Next(1.0f,1.5f),false);
+            // RISKAI_SHARED_ASSET: four border crag meshes, built once.
+            var mesh=new Mesh{name="Border crag "+variant,subMeshCount=2};mesh.SetVertices(vertices);mesh.SetTriangles(rock,0);mesh.SetTriangles(cap,1);
+            mesh.RecalculateNormals();mesh.RecalculateBounds();return crags[variant]=mesh;
+        }
+        static bool ClearOfCamps(float x,float z,ImportedMapData data)
+        {
+            foreach(var c in data.countries)if(new Vector2(x-c.x,z-c.z).sqrMagnitude<64)return false;
+            return true;
         }
         static bool PlaceTree(Transform trees,Vector3 point,float height,int seed,BiomeVegetation.ImportedTreeForm form,float yaw,float horizontalX,float horizontalZ,string label)
         {

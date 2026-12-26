@@ -10,6 +10,10 @@ namespace RiskAI
         public int Country { get; private set; }
         public BuildingId BuildingId => new BuildingId(BuildingKind.CountryCamp,Country.ToString(System.Globalization.CultureInfo.InvariantCulture));
         public Vector3 SpawnPoint => transform.position;
+        // Fire, standard (pole, cloth and top) and tent, in camp space.
+        static readonly Vector3[] PickPoints={new Vector3(0,.7f,0),new Vector3(1.1f,1.0f,0),new Vector3(1.1f,2.1f,0),new Vector3(1.1f,2.8f,0),new Vector3(-1.5f,.7f,1.35f)};
+        public int PickPointCount => PickPoints.Length;
+        public Vector3 PickPoint(int index) => transform.TransformPoint(PickPoints[index]);
         public string DisplayName => MapLayout.Countries[Country].Name;
         public int Reinforcements => MapLayout.Countries[Country].PerTurn;
         public bool Selected { get; private set; }
