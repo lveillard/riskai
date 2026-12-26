@@ -5,7 +5,6 @@ TEXTURE2D(_RiskCoastField); SAMPLER(sampler_RiskCoastField);
 float4 _RiskCoastGrid;
 float4 _RiskCoastSize;
 float _RiskSandThreshold;
-float _RiskCoastDepthRange;
 // Imported playable rectangle (min.xy, max.xy); zero size disables the clamp.
 float4 _RiskPlayableBounds;
 // Must match ImportedMapSkirt.Clamp: art beyond the playable edge extrudes the

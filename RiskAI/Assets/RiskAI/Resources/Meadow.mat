@@ -24,7 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _Atlas:
-        m_Texture: {fileID: 2800000, guid: 3071dac19a2614a4f9d30e01e9550db1, type: 3}
+        m_Texture: {fileID: 2800000, guid: 9809255b67e663f4aa14bff2b58008ee, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Biomes:

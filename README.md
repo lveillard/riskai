@@ -41,6 +41,8 @@ La v0.34.5 unifica la interpretación del touchpad en C# para Windows y WebGL. D
 
 La v0.35.0 pasa a Unity 6.7 LTS. Corrige la línea recta del mar en el borde del mapa, la costa en escalera y la cuadrícula del suelo; mejora campamentos, ruedas de mortero y artillería, y las caras de los marines. La interfaz fija el generador de texto estándar.
 
+La v0.36.0 rehace los menús y el terreno. La pantalla inicial muestra cada mapa con una vista real, agrupa las opciones y se adapta al móvil en vertical y apaisado. Abrir el menú detiene la batalla y cerrarlo la reanuda; salir o reiniciar pide confirmación, y el resultado trae estadísticas, clasificación y revancha. En el terreno, las costas importadas se dibujan con una línea suave (`ImportedShoreline`, sólo visual: navegación y colisión siguen leyendo el original), con aguas claras y espuma; la hierba, la tierra y la arena se unen con bordes irregulares, y hay más matas y flores.
+
 La configuración vive en una escena inicial separada: permite elegir los cuatro mapas, 2–16 jugadores, reparto, semilla y dificultad sin crear terreno, NavMesh ni una sesión. Al pulsar **Iniciar** carga Las Marcas y aplica la configuración elegida. Las capturas y pruebas automatizadas omiten esa pantalla.
 
 ## Historial de la base v0.22

@@ -42,7 +42,16 @@ Shader "RiskAI/Meadow"
     float noise=Noise(p*.42);
     float2 warped=NaturalWarp(p)*.26;
     float2 alternate=float2(warped.x*.73+warped.y*.68,-warped.x*.68+warped.y*.73)*.637+17.3;
-    half3 grass=lerp(Tile(warped,float2(0,.5)),Tile(alternate,float2(0,.5)),.3+NaturalNoise(p*.055)*.4)*half3(1.20,1.95,.98);
+    half3 grass=lerp(Tile(warped,float2(0,.5)),Tile(alternate,float2(0,.5)),smoothstep(.34,.66,NaturalNoise(p*.055)));
+    half grassDetail=saturate(dot(grass,half3(.30,.59,.11))*7.2);
+    grass=grass*half3(1.36,1.66,1.15)+half3(.004,.004,.008);
+    // Shaded undergrowth and small worn patches of earth break the lawn.
+    half3 litter=Tile(alternate*1.18+3.1,float2(.5,0))*half3(1.05,2.25,1.5);
+    half3 earth=Tile(warped*.86+7.7,float2(.5,.5))*half3(.64,.98,2.5);
+    grass=lerp(grass,litter,smoothstep(.50,.72,NaturalFbm(p*.052+21.7))*.72*(.45+.55*(1-grassDetail)));
+    float wornNoise=NaturalFbm(p*.105+31.3)+(NaturalFbm(p*.62+4.4)-.5)*.30+(NaturalNoise(p*2.3)-.5)*.10;
+    half worn=Ragged(smoothstep(.60,.80,wornNoise),1-grassDetail,.12);
+    grass=lerp(grass,earth,worn*.86);
     // Keep the variation in world space so it stays anchored while the camera pans.
     float meadowMacro=NaturalFbm(p*.055);
     grass*=lerp(.91,1.16,meadowMacro);
@@ -51,7 +60,7 @@ Shader "RiskAI/Meadow"
     float2 organic=NaturalWarp(p),turned=float2(organic.x*.73+organic.y*.68,-organic.x*.68+organic.y*.73)*.71+9.1;
     float turn=smoothstep(.36,.64,NaturalNoise(p*.09+5.7));
     half3 dry=lerp(Biome(organic*.21,float2(0,0)),Biome(turned*.21,float2(0,0)),turn)*half3(.74,.89,.59);
-    float meadow=smoothstep(.56,.8,NaturalFbm(b*.061+13))*.42;
+    float meadow=Ragged(smoothstep(.50,.80,NaturalFbm(b*.061+13)),1-grassDetail,.22)*.48;
     half3 color=lerp(grass,dry,meadow);
     half4 zones=_RiskGroundZonesGrid.w>0?SAMPLE_TEXTURE2D_LOD(_RiskGroundZones,sampler_RiskGroundZones,((p-_RiskGroundZonesGrid.xy)*_RiskGroundZonesGrid.z+.5)*_RiskGroundZonesSize.zw,0):half4(0,0,0,0);
     float autumn=zones.b,arid=zones.g;
@@ -79,7 +88,9 @@ Shader "RiskAI/Meadow"
     half3 gravel=RockTile(p*.34,float2(0,0))*half3(1.10,1.02,.90)*(.9+.2*NaturalNoise(p*1.7));
     color=lerp(color,lerp(color*half3(.86,.80,.72),gravel,smoothstep(.35,.8,bed)),bed);
     half3 dirt=Biome(organic*.22,float2(.5,.5))*half3(.78,.89,.82);
-    float pond=min(length((b-float2(-11,-30))/float2(8,5)),length((b-float2(16,-4))/float2(3,2)));
+    // Damp banks of each layout's own two ponds (WorldLife, MapLayout.IsPond).
+    float pond=_RiskExpandedMap>.5?min(length((b-float2(-39,-38))/float2(9,5)),length((b-float2(35,-32))/float2(6,4)))
+        :min(length((b-float2(-11,-30))/float2(8,5)),length((b-float2(16,-4))/float2(3,2)));
     float wet=(1-smoothstep(1.02,1.65,pond+(noise-.5)*.2));
     float woodland=1-smoothstep(3,8,min(abs(b.x-(-10+5*sin(b.y*.095))),abs(b.x-(29+6*sin(b.y*.12)))));
     color=lerp(color,dirt,wet*.82);
@@ -88,19 +99,20 @@ Shader "RiskAI/Meadow"
     int cityCount=_RiskCityCount>0?min(_RiskCityCount,32):12;
     float courtWarp=(NaturalFbm(p*.3+4.1)-.5)*2.6+(noise-.5)*.8;
     for(int c=0;c<32;c++){if(c>=cityCount)break;float d=length((p-_RiskCities[c].xy)*float2(1,.94));court=max(court,1-smoothstep(1.8,5.2,d+courtWarp));}
-    color=lerp(color,dirt,court*.75);
+    color=lerp(color,earth,Ragged(court,1-grassDetail,.16)*.82);
     // Exposed stone follows the relief (FictionalGround: rims of raised ground and
     // outcrops) rather than a height threshold that copied the cliff polygons.
     float bare=zones.a;
-    half3 stoneTone=lerp(RockTile(p*.19,float2(.5,.5))*half3(.83,.91,.91),Tile(p*.13,float2(0,0))*half3(.72,.88,1.05),smoothstep(.55,.8,NaturalFbm(b*.05+9.3))*.6);
-    color=lerp(color,stoneTone,bare*.85);
+    half3 stoneTone=lerp(RockTile(p*.19,float2(.5,.5))*half3(.83,.91,.91),RockTile(p*.13,float2(0,.5))*half3(.86,.92,1.0),smoothstep(.55,.8,NaturalFbm(b*.05+9.3))*.6);
+    color=lerp(color,stoneTone,Ragged(bare+(NaturalFbm(p*.45+6.1)-.5)*.5*saturate(4*bare*(1-bare)),1-grassDetail,.20)*.88);
     float foot=(1-smoothstep(.65,1.9,i.w.y))*smoothstep(.04,.28,i.w.y)*(1-smoothstep(.75,.96,n.y));
     color=lerp(color,RockTile(p*.28,float2(0,0))*half3(.9,.94,.87),max(foot,court*.22));
-    float beach=1-smoothstep(.2,3.3,-RiskShore(b)+(noise-.5)*.7);
+    float beach=1-smoothstep(.2,3.3,-RiskShore(b)+(noise-.5)*.7+(NaturalFbm(p*.34+12.1)-.5)*1.8);
     float3 coast=RiskCoastSurface(p);
     half3 bank=lerp(color*half3(.9,1.04,.91),RockTile(p*.22,float2(0,0))*half3(.90,.97,.99),coast.g);
     bank=lerp(bank,Biome(p*.19,float2(0,.5))*half3(1.04,1.02,.83),RiskSandBlend(coast.r));
-    color=lerp(color,bank,beach);
+    color=lerp(color,dry*half3(1.1,.98,.8),smoothstep(.08,.4,beach)*(1-beach)*.8*RiskSandBlend(coast.r));
+    color=lerp(color,bank,Ragged(beach,1-grassDetail,.16));
     float river=1-smoothstep(-.3,2.2,i.river+(noise-.5)*.65);
     color=lerp(color,RockTile(p*.24,float2(0,0))*half3(.74,.83,.73),river*.85);
     color=lerp(color,RockTile(p*.18,float2(.5,.5))*half3(1.02,1.07,1.06),smoothstep(9,16,i.w.y+(NaturalFbm(b*.08+2.2)-.5)*4));

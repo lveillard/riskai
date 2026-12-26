@@ -155,6 +155,9 @@ namespace RiskAI.Tests
             var filters=Object.FindObjectsByType<MeshFilter>();
             Assert.That(filters.Count(filter=>filter.sharedMesh&&filter.sharedMesh.name=="Imported water surface"),Is.EqualTo(1),
                 "Transparent imported water must be one continuous mesh so renderer sorting cannot expose chunk rectangles.");
+            var shorelines=filters.Where(filter=>filter.sharedMesh&&filter.sharedMesh.name==ImportedTerrain.ShorelineMeshName).ToArray();
+            Assert.That(shorelines,Is.Not.Empty,map+" draws its coast with the smooth shoreline.");
+            Assert.That(shorelines.All(filter=>!filter.GetComponent<Collider>()),Is.True,"The smooth shoreline is presentation only.");
             foreach(var filter in filters)
             {
                 var mesh=filter.sharedMesh;
@@ -165,7 +168,9 @@ namespace RiskAI.Tests
                     for(int t=0;t<triangles.Length;t+=3)
                     {
                         var a=vertices[triangles[t]];var b=vertices[triangles[t+1]];var c=vertices[triangles[t+2]];
-                        if(!Rounded(data,a)&&!Rounded(data,b)&&!Rounded(data,c))continue;
+                        // Rounded coastal cells are drawn by the smooth, visual-only shoreline mesh
+                        // (ImportedShorelineTests); the coarse land that is still drawn must match exactly.
+                        if(water&&!Rounded(data,a)&&!Rounded(data,b)&&!Rounded(data,c))continue;
                         var sample=(a+b+c)/3f;
                         // Beyond the playable rectangle the render mesh extrudes the edge
                         // terrain (ImportedMapSkirt) and has no collision; only compare inside.

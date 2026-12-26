@@ -274,14 +274,14 @@ namespace RiskAI
         }
     }
 
-    /// <summary>Decorative heraldry for setup cards; never represents playable geography.</summary>
+    /// <summary>Shield of the setup header and the result screen; a defeat adds two bars.</summary>
     public sealed class RtsHeraldicSeal : VisualElement
     {
-        readonly int motif;
+        readonly bool defeat;
         readonly Color accent;
-        public RtsHeraldicSeal(int motif,Color accent)
+        public RtsHeraldicSeal(Color accent,bool defeat=false)
         {
-            this.motif=motif;this.accent=accent;pickingMode=PickingMode.Ignore;
+            this.defeat=defeat;this.accent=accent;pickingMode=PickingMode.Ignore;
             style.width=76;style.height=86;style.flexShrink=0;
             generateVisualContent+=Paint;
         }
@@ -294,48 +294,13 @@ namespace RiskAI
             p.LineTo(new Vector2(w*.84f,h*.64f));p.LineTo(new Vector2(w*.5f,h*.94f));
             p.LineTo(new Vector2(w*.16f,h*.64f));p.ClosePath();p.Fill();p.Stroke();
             p.strokeColor=accent;p.lineWidth=2;
-            if(motif==0||motif==1)
-            {
-                // Pine / river heraldry, drawn as marks on the shield.
-                for(int tier=0;tier<3;tier++)
-                {
-                    float y=h*(.23f+tier*.13f),half=w*(.1f+tier*.05f);
-                    p.fillColor=accent;p.BeginPath();p.MoveTo(new Vector2(w*.5f,y));
-                    p.LineTo(new Vector2(w*.5f+half,y+h*.2f));p.LineTo(new Vector2(w*.5f-half,y+h*.2f));p.ClosePath();p.Fill();
-                }
-                if(motif==1)RtsOrnamentDrawing.Line(p,new Vector2(w*.27f,h*.73f),new Vector2(w*.68f,h*.67f),new Color(.42f,.70f,.71f),3);
-            }
-            else
-            {
-                Vector2 c=new Vector2(w*.5f,h*.43f);
-                RtsOrnamentDrawing.Line(p,new Vector2(c.x,h*.18f),new Vector2(c.x,h*.69f),accent,2);
-                RtsOrnamentDrawing.Line(p,new Vector2(w*.27f,c.y),new Vector2(w*.73f,c.y),accent,2);
-                RtsOrnamentDrawing.Diamond(p,c,w*.19f,accent);
-                RtsOrnamentDrawing.Diamond(p,c,w*.09f,new Color(.065f,.075f,.068f));
-                if(motif==3)
-                    for(int i=0;i<2;i++)RtsOrnamentDrawing.Line(p,new Vector2(w*.30f,h*(.69f+i*.065f)),new Vector2(w*.7f,h*(.69f+i*.065f)),accent,1);
-            }
-        }
-    }
-
-    /// <summary>A quiet campaign-screen divider that keeps the menu distinct from framed battle chrome.</summary>
-    public sealed class RtsCampaignDivider : VisualElement
-    {
-        public RtsCampaignDivider()
-        {
-            name="Campaign divider";pickingMode=PickingMode.Ignore;
-            style.height=12;style.marginTop=5;style.flexShrink=0;
-            generateVisualContent+=Paint;
-        }
-
-        void Paint(MeshGenerationContext context)
-        {
-            var r=contentRect;if(r.width<24)return;
-            var p=context.painter2D;float y=r.height*.5f;
-            var edge=new Color(RtsUiStyle.Bronze.r,RtsUiStyle.Bronze.g,RtsUiStyle.Bronze.b,.42f);
-            RtsOrnamentDrawing.Line(p,new Vector2(0,y),new Vector2(r.width*.46f,y),edge,1);
-            RtsOrnamentDrawing.Line(p,new Vector2(r.width*.54f,y),new Vector2(r.width,y),edge,1);
-            RtsOrnamentDrawing.Diamond(p,new Vector2(r.width*.5f,y),4,RtsUiStyle.Gold);
+            Vector2 c=new Vector2(w*.5f,h*.43f);
+            RtsOrnamentDrawing.Line(p,new Vector2(c.x,h*.18f),new Vector2(c.x,h*.69f),accent,2);
+            RtsOrnamentDrawing.Line(p,new Vector2(w*.27f,c.y),new Vector2(w*.73f,c.y),accent,2);
+            RtsOrnamentDrawing.Diamond(p,c,w*.19f,accent);
+            RtsOrnamentDrawing.Diamond(p,c,w*.09f,new Color(.065f,.075f,.068f));
+            if(defeat)
+                for(int i=0;i<2;i++)RtsOrnamentDrawing.Line(p,new Vector2(w*.30f,h*(.69f+i*.065f)),new Vector2(w*.7f,h*(.69f+i*.065f)),accent,1);
         }
     }
 

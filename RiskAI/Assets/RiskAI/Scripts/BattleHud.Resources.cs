@@ -29,7 +29,7 @@ namespace RiskAI
             button.style.backgroundColor=Color.clear;button.style.borderTopWidth=button.style.borderBottomWidth=button.style.borderLeftWidth=button.style.borderRightWidth=0;
             button.style.marginLeft=button.style.marginRight=button.style.marginTop=button.style.marginBottom=0;
             button.style.paddingLeft=button.style.paddingRight=3;button.style.paddingTop=button.style.paddingBottom=0;
-            button.style.height=UiViewport.IsTouchLayout?UiViewport.MinimumTouchTarget:34;button.style.minWidth=0;button.style.flexGrow=1;
+            button.style.height=UiViewport.IsTouchLayout?UiViewport.MinimumTouchTarget:34;button.style.minWidth=0;button.style.flexGrow=0;button.style.marginRight=UiViewport.IsCompact?0:22;
             button.style.unityTextAlign=TextAnchor.MiddleLeft;
             return button;
         }
@@ -40,7 +40,6 @@ namespace RiskAI
             RtsUiStyle.Row(row);row.Add(new RtsGoldIcon());
             goldLabel=HeaderLabel(GoldText);goldLabel.name="HUD gold";goldLabel.style.color=RtsUiStyle.Gold;
             goldLabel.pickingMode=PickingMode.Ignore;row.Add(goldLabel);parent.Add(row);
-            if(UiViewport.IsCompact)row.style.flexGrow=0;
         }
 
         /// <summary>Countdown to the next income with a dial, beside the gold. Round number stays compact ("R3") or in the tooltip.</summary>
@@ -48,7 +47,6 @@ namespace RiskAI
         {
             var row=ResourceButton(ShowIncome,"HUD income countdown");RtsUiStyle.Row(row);
             row.tooltip=IncomeDetail(session.Economy.Round,session.Economy.ElapsedInRound,hud.Income);
-            if(UiViewport.IsCompact)row.style.flexGrow=0;
             incomeRing=new RtsIncomeRing();incomeRing.Progress=IncomeCountdown.Progress(session.Economy.ElapsedInRound);row.Add(incomeRing);
             roundLabel=HeaderLabel(IncomeLabel(session.Economy.Round,session.Economy.ElapsedInRound,UiViewport.IsCompact));
             roundLabel.name="HUD income countdown label";roundLabel.pickingMode=PickingMode.Ignore;row.Add(roundLabel);
@@ -65,14 +63,13 @@ namespace RiskAI
 
         void BuildIncome(VisualElement root)
         {
-            AddTitle(root,"DESGLOSE DEL ORO");
             var breakdown=new Dictionary<int,int>();
             int basic=0,total=0;
             System.Action read=()=>total=session.Economy.IncomeBreakdown(0,breakdown,out basic);
-            read();liveContext.Add(read);
-            LiveInfo(root,()=>GameText.Format("Disponible: {0} oro",session.Economy.Gold[0]));
-            LiveInfo(root,()=>GameText.Format("Próxima ronda: +{0} oro en {1} s",total,Mathf.CeilToInt(BattleRules.RoundSeconds-session.Economy.ElapsedInRound)));
-            LiveInfo(root,()=>GameText.Format("Ingreso básico: +{0}",basic));
+            read();liveModal.Add(read);
+            LiveInfo(root,()=>GameText.Format("Disponible: {0} oro",session.Economy.Gold[0]),liveModal);
+            LiveInfo(root,()=>GameText.Format("Próxima ronda: +{0} oro en {1} s",total,Mathf.CeilToInt(BattleRules.RoundSeconds-session.Economy.ElapsedInRound)),liveModal);
+            LiveInfo(root,()=>GameText.Format("Ingreso básico: +{0}",basic),liveModal);
             AddInfo(root,"Cada ciudad de un país completo aporta oro. Las ciudades de países incompletos no añaden ingresos.");
             for(int i=0;i<MapLayout.Countries.Length;i++)
             {
@@ -86,16 +83,15 @@ namespace RiskAI
                     label.style.display=state.Owned>0?DisplayStyle.Flex:DisplayStyle.None;
                     label.style.color=amount>0?RtsUiStyle.Gold:RtsUiStyle.Muted;
                 }
-                Refresh();liveContext.Add(Refresh);
+                Refresh();liveModal.Add(Refresh);
             }
             AddInfo(root,"Las bajas enemigas conceden aparte ¼ de su valor de recompensa; las fracciones se acumulan hasta completar una moneda. No forman parte del ingreso por ronda.");
         }
 
         void BuildPopulation(VisualElement root)
         {
-            AddTitle(root,"UNIDADES");
-            LiveInfo(root,()=>GameText.Format("Total: {0} unidades",hud.PlayerUnits[0]));
-            LiveInfo(root,()=>GameText.Format("Reclutamiento: {0} / {1} plazas, incluidos los encargos pendientes.",hud.RecruitmentReservations,BattleRules.PopulationLimit));
+            LiveInfo(root,()=>GameText.Format("Total: {0} unidades",hud.PlayerUnits[0]),liveModal);
+            LiveInfo(root,()=>GameText.Format("Reclutamiento: {0} / {1} plazas, incluidos los encargos pendientes.",hud.RecruitmentReservations,BattleRules.PopulationLimit),liveModal);
             AddInfo(root,"El total incluye soldados, defensores de ciudades y barcos. Los defensores y barcos no consumen plazas de reclutamiento.");
         }
 
@@ -142,7 +138,7 @@ namespace RiskAI
             // The compact info column beside the grid is narrow: wrap the name rather than cut it.
             if(UiViewport.IsCompact)label.style.whiteSpace=WhiteSpace.Normal;
             else {label.style.whiteSpace=WhiteSpace.NoWrap;label.style.overflow=Overflow.Hidden;label.style.textOverflow=TextOverflow.Ellipsis;}
-            root.Add(label);liveContext.Add(()=>label.text=GameText.Localize(value()));
+            root.Add(label);liveModal.Add(()=>label.text=GameText.Localize(value()));
         }
     }
 }

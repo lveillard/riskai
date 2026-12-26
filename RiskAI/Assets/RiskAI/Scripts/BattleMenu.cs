@@ -14,10 +14,11 @@ namespace RiskAI
         const int MenuGame = 0, MenuControls = 1, MenuIncome = 3, MenuPopulation = 4, MenuSound = 5, MenuCamera = 6, MenuLanguage = 7;
         const string CameraSpeedPreference = "riskai.camera.speed", EdgePanPreference = "riskai.camera.edgepan";
         int menuTab;
+        bool confirmingExit, menuOpen, menuPaused;
 
-        static readonly (int tab, string title)[] MenuSections =
+        static readonly (int tab, string title, RtsGlyph glyph)[] MenuSections =
         {
-            (MenuGame, "Partida"), (MenuSound, "Sonido"), (MenuCamera, "Cámara"), (MenuControls, "Controles"), (MenuLanguage, "Idioma")
+            (MenuGame, "Partida", RtsGlyph.City), (MenuSound, "Sonido", RtsGlyph.Speaker), (MenuCamera, "Cámara", RtsGlyph.Focus), (MenuControls, "Controles", RtsGlyph.Hand), (MenuLanguage, "Idioma", RtsGlyph.Chat)
         };
 
         /// <summary>Opens the menu on a section ("game", "sound", "camera", "controls", "language"); used by UI captures.</summary>
@@ -29,29 +30,71 @@ namespace RiskAI
             BuildRetainedUi(false);
         }
 
+        bool MenuPage => menuTab != MenuIncome && menuTab != MenuPopulation;
+
+        /// <summary>
+        /// The battle waits while its menu is open, and resumes only if the menu was what stopped it.
+        /// Every way of closing passes through here: buttons, Esc, F1 or code that clears HelpVisible.
+        /// </summary>
+        void SyncMenuPause()
+        {
+            if (!controller.HelpVisible) menuTab = MenuGame;
+            bool open = controller.HelpVisible && MenuPage && session.Winner < 0;
+            if (!open) confirmingExit = false;
+            // Resumed with F10 behind the menu: that choice, and any later pause, belong to the player.
+            if (!session.Paused) menuPaused = false;
+            if (open == menuOpen || open && session.IsStarting) return;
+            menuOpen = open;
+            if (open) { if (!session.Paused) { session.TogglePause(); menuPaused = session.Paused; } }
+            else if (menuPaused) { menuPaused = false; session.TogglePause(); }
+        }
+
+        // The only way to continue on compact layouts, whose header has no pause button.
+        void ResumeFromMenu() { if (session.Paused) session.TogglePause(); CloseModal(); }
+
+        string MenuHeading => menuTab == MenuIncome ? "DESGLOSE DEL ORO" : menuTab == MenuPopulation ? "UNIDADES" : session.Paused ? "PARTIDA EN PAUSA" : "MENÚ";
+
         void BuildModal(VisualElement root)
         {
-            bool result = session.Winner >= 0;
+            bool result = session.Winner >= 0, compact = UiViewport.IsCompact, shortScreen = compact && UiViewport.LogicalHeight < 520;
+            // The result is drawn once, so it needs the figures of the final tick.
+            if (result) RefreshHudSnapshot();
             modal = new VisualElement { name = "HUD modal", pickingMode = PickingMode.Position };
             modal.style.position = Position.Absolute; modal.style.left = 0; modal.style.top = 0; modal.style.right = 0; modal.style.bottom = 0;
-            modal.style.backgroundColor = new Color(.01f, .02f, .03f, .88f);
-            modal.style.alignItems = Align.Center;
-            modal.style.paddingLeft = modal.style.paddingRight = UiViewport.IsCompact ? 8 : 40;
-            modal.style.paddingTop = modal.style.paddingBottom = UiViewport.IsCompact ? 10 : 36;
-            var panel = RtsUiStyle.Panel("HUD modal panel"); panel.style.flexGrow = 1;
-            panel.style.width = Length.Percent(100); panel.style.maxWidth = 820;
-            panel.style.paddingLeft = panel.style.paddingRight = UiViewport.IsCompact ? 12 : 22;
+            modal.style.backgroundColor = new Color(.01f, .02f, .03f, .72f);
+            modal.style.alignItems = Align.Center; modal.style.justifyContent = Justify.Center;
+            MenuUi.Padding(modal, compact ? 8 : 40, compact ? 8 : 36);
+            var panel = RtsUiStyle.Panel("HUD modal panel"); panel.style.flexShrink = 1; panel.style.minHeight = 0;
+            panel.style.width = Length.Percent(100); panel.style.maxWidth = result ? 640 : 860;
+            // Sections share one window size, so switching tabs never moves the buttons.
+            if (!result) { panel.style.height = Length.Percent(100); panel.style.maxHeight = compact ? 700 : 560; }
+            else panel.style.maxHeight = Length.Percent(100);
+            MenuUi.Padding(panel, compact ? 14 : 24, compact ? 12 : 20);
 
-            var head = new VisualElement { name = "HUD modal header" }; RtsUiStyle.Row(head); head.style.flexShrink = 0; head.style.marginBottom = 6;
-            string heading = result ? (session.Winner == 0 ? "VICTORIA" : "DERROTA") : "RIESGUS · " + MapLayout.MapName;
-            var title = RtsUiStyle.Title(heading, "HUD modal title", UiViewport.IsCompact ? 16 : 20); title.style.flexGrow = 1; title.style.flexShrink = 1; head.Add(title);
-            if (!result) head.Add(CloseButton());
-            panel.Add(head);
+            if (result) BuildResultHeader(panel);
+            else
+            {
+                var head = new VisualElement { name = "HUD modal header" }; RtsUiStyle.Row(head); head.style.flexShrink = 0; head.style.marginBottom = compact ? 8 : 14;
+                var words = new VisualElement(); words.style.flexGrow = 1; words.style.flexShrink = 1; words.style.minWidth = 0;
+                var title = RtsUiStyle.Title(MenuHeading, "HUD modal title", compact ? 18 : 24); MenuUi.Margin(title, 0); MenuUi.Padding(title, 0, 0); words.Add(title);
+                liveModal.Add(() => title.text = GameText.Localize(MenuHeading));
+                words.Add(MenuUi.Paragraph(GameText.Localize(MenuUi.MapTitle(MapLayout.Scenario)) + " · " + GameText.Format("{0} jugadores", session.PlayerCount) + " · " + GameText.Localize(session.DifficultyName), 12));
+                head.Add(words);
+                if (shortScreen)
+                {
+                    // A phone on its side has no height for an action bar.
+                    var resume = MenuUi.Primary("SEGUIR JUGANDO", ResumeFromMenu, "HUD modal back"); resume.style.minHeight = UiViewport.MinimumTouchTarget; resume.style.fontSize = 14; resume.style.paddingLeft = resume.style.paddingRight = 20; head.Add(resume);
+                }
+                head.Add(CloseButton()); panel.Add(head);
+            }
 
-            if (!result && menuTab != MenuIncome && menuTab != MenuPopulation) panel.Add(MenuTabs());
-
-            var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "HUD modal scroll" }; scroll.style.flexGrow = 1; scroll.style.minHeight = 0;
-            RtsUiStyle.ConfigureScroll(scroll); scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden; panel.Add(scroll);
+            // Wide windows keep the sections in a side column; portrait puts them in a strip above.
+            bool side = !UiViewport.IsPortrait;
+            var body = new VisualElement { name = "HUD modal body" }; body.style.flexGrow = result ? 0 : 1; body.style.flexShrink = 1; body.style.minHeight = 0;
+            body.style.flexDirection = side ? FlexDirection.Row : FlexDirection.Column;
+            if (!result && MenuPage) body.Add(MenuTabs(side));
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "HUD modal scroll" }; scroll.style.flexGrow = 1; scroll.style.flexShrink = 1; scroll.style.minHeight = 0; scroll.style.minWidth = 0;
+            RtsUiStyle.ConfigureScroll(scroll); scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden; body.Add(scroll); panel.Add(body);
             if (result) BuildResult(scroll);
             else if (menuTab == MenuIncome) BuildIncome(scroll);
             else if (menuTab == MenuPopulation) BuildPopulation(scroll);
@@ -61,16 +104,20 @@ namespace RiskAI
             else if (menuTab == MenuLanguage) BuildLanguageSection(scroll);
             else BuildGameSection(scroll);
 
-            var sticky = new VisualElement { name = "HUD modal actions" }; RtsUiStyle.Row(sticky, true); sticky.style.flexShrink = 0; sticky.style.marginTop = 8;
-            if (!result)
+            var actions = new VisualElement { name = "HUD modal actions" }; actions.style.flexShrink = 0; actions.style.marginTop = compact ? 8 : 14;
+            if (result)
             {
-                sticky.Add(RtsUiStyle.Button("VOLVER", CloseModal, "HUD modal back"));
-                modalPauseButton = RtsUiStyle.Button(session.Paused ? "CONTINUAR" : "PAUSA", () => { session.TogglePause(); UpdateRetainedLabels(); }, "HUD modal pause");
-                sticky.Add(modalPauseButton);
+                RtsUiStyle.Row(actions);
+                var again = MenuUi.Primary("REVANCHA", RestartMatch, "HUD result rematch"); again.style.flexGrow = 1; again.style.flexBasis = 0; actions.Add(again);
+                var other = RtsUiStyle.Button("ELEGIR OTRO MAPA", FrontEndController.Open, "HUD result new match"); other.style.minHeight = 52; other.style.flexGrow = 1; other.style.flexBasis = 0;
+                other.style.marginLeft = 10; other.style.marginRight = 0; other.style.marginBottom = 0; actions.Add(other);
             }
-            panel.Add(sticky);
+            else if (!shortScreen) actions.Add(MenuUi.Primary("SEGUIR JUGANDO", ResumeFromMenu, "HUD modal back"));
+            if (actions.childCount > 0) panel.Add(actions);
             root.Add(modal); modal.Add(panel);
         }
+
+        static void RestartMatch() => UnityEngine.SceneManagement.SceneManager.LoadScene(FrontEndController.BattlefieldSceneName);
 
         Button CloseButton()
         {
@@ -85,21 +132,35 @@ namespace RiskAI
             return close;
         }
 
-        VisualElement MenuTabs()
+        VisualElement MenuTabs(bool side)
         {
-            var tabs = new VisualElement { name = "HUD menu tabs" }; RtsUiStyle.Row(tabs, true); tabs.style.flexShrink = 0; tabs.style.marginBottom = 8;
-            tabs.style.borderBottomWidth = 1; tabs.style.borderBottomColor = new Color(.72f, .56f, .30f, .5f); tabs.style.paddingBottom = 4;
+            bool compact = UiViewport.IsCompact;
+            var tabs = new VisualElement { name = "HUD menu tabs" }; tabs.style.flexShrink = 0;
+            tabs.style.flexDirection = side ? FlexDirection.Column : FlexDirection.Row;
+            if (side) { tabs.style.width = compact ? 142 : 184; tabs.style.marginRight = compact ? 14 : 24; tabs.style.paddingRight = compact ? 10 : 16; tabs.style.borderRightWidth = 1; tabs.style.borderRightColor = MenuUi.Line; }
+            else tabs.style.marginBottom = 12;
             foreach (var section in MenuSections)
             {
-                int tab = section.tab;
-                var button = RtsUiStyle.Button(section.title, () => { menuTab = tab; BuildRetainedUi(false); }, "HUD menu tab " + section.title);
-                bool selected = menuTab == tab;
-                button.style.minHeight = button.style.height = UiViewport.IsTouchLayout ? UiViewport.MinimumTouchTarget : 36;
-                button.style.marginRight = 6; button.style.marginBottom = 4; button.style.paddingLeft = button.style.paddingRight = 14;
-                button.style.color = selected ? RtsUiStyle.Gold : RtsUiStyle.Text;
-                button.style.backgroundColor = selected ? new Color(.3f, .24f, .12f, 1) : RtsUiStyle.Card;
-                button.style.borderBottomWidth = selected ? 3 : 1;
-                button.style.borderBottomColor = selected ? RtsUiStyle.Gold : RtsUiStyle.Bronze;
+                int tab = section.tab; bool selected = menuTab == tab;
+                var button = RtsUiStyle.Button("", () => { menuTab = tab; confirmingExit = false; BuildRetainedUi(false); }, "HUD menu tab " + section.title);
+                MenuUi.Margin(button, 0); MenuUi.Border(button, Color.clear, 0);
+                button.style.backgroundColor = selected ? MenuUi.Selected : Color.clear;
+                button.style.alignItems = Align.Center;
+                var icon = new RtsIcon(section.glyph, side ? 20 : 22) { Active = selected }; button.Add(icon);
+                var text = MenuUi.Paragraph(section.title, side ? 14 : 11, selected ? RtsUiStyle.Gold : RtsUiStyle.Text); text.pickingMode = PickingMode.Ignore;
+                text.style.whiteSpace = WhiteSpace.NoWrap; button.Add(text);
+                if (side)
+                {
+                    button.style.flexDirection = FlexDirection.Row; button.style.justifyContent = Justify.FlexStart; MenuUi.Padding(button, 10, 0);
+                    button.style.minHeight = compact ? UiViewport.MinimumTouchTarget : 46; button.style.flexShrink = 1; button.style.marginBottom = compact ? 2 : 4; icon.style.marginRight = 10;
+                    button.style.borderLeftWidth = 3; button.style.borderLeftColor = selected ? RtsUiStyle.Gold : Color.clear;
+                }
+                else
+                {
+                    button.style.flexDirection = FlexDirection.Column; button.style.justifyContent = Justify.Center; MenuUi.Padding(button, 0, 4);
+                    button.style.flexGrow = 1; button.style.flexBasis = 0; button.style.minWidth = 0; button.style.minHeight = 54;
+                    button.style.borderBottomWidth = 3; button.style.borderBottomColor = selected ? RtsUiStyle.Gold : MenuUi.Line;
+                }
                 tabs.Add(button);
             }
             return tabs;
@@ -107,19 +168,71 @@ namespace RiskAI
 
         void BuildGameSection(VisualElement panel)
         {
-            AddSection(panel, "PARTIDA");
-            AddInfo(panel, "Conquista el 60 % de las ciudades. Completa países para recibir refuerzos de sus hogueras.");
-            AddInfo(panel, GameText.Format("Semilla {0} · {1} jugadores · {2}", session.Seed, session.PlayerCount, session.DifficultyName));
-            LiveInfo(panel, () => RuntimeDiagnostics.LatestReport == null ? "Recogiendo muestra de rendimiento…" : GameText.Format("Rendimiento: {0} ms medio · {1} ms máximo · {2} unidades · {3} MB Unity.", RuntimeDiagnostics.LatestAverageMs.ToString("F1"), RuntimeDiagnostics.LatestMaximumMs.ToString("F1"), RuntimeDiagnostics.LatestUnits, (RuntimeDiagnostics.LatestUnityAllocatedBytes / 1048576f).ToString("F0")));
-            var row = SettingsButtons(panel);
-            row.Add(RtsUiStyle.Button("CLASIFICACIÓN", ShowPlayers, "HUD menu ranking"));
-            row.Add(RtsUiStyle.Button("DESGLOSE DEL ORO", ShowIncome, "HUD menu income"));
-            row.Add(RtsUiStyle.Button("NUEVA PARTIDA · ELEGIR MAPA", FrontEndController.Open, "HUD menu new match"));
+            var goal = MenuUi.FieldLabel("OBJETIVO"); panel.Add(goal);
+            var progress = MenuUi.Paragraph("", 16, RtsUiStyle.Text); progress.style.unityFontStyleAndWeight = FontStyle.Bold; panel.Add(progress);
+            var bar = MenuUi.Bar("Victory progress", out var fill, 12); bar.style.marginTop = 6; bar.style.marginBottom = 6; panel.Add(bar);
+            void Refresh()
+            {
+                int target = Mathf.Max(1, session.VictoryTarget);
+                progress.text = GameText.Format("{0} de {1} ciudades", hud.OwnedTowns, target);
+                fill.style.width = Length.Percent(Mathf.Clamp01(hud.OwnedTowns / (float)target) * 100);
+            }
+            Refresh(); liveModal.Add(Refresh);
+            panel.Add(MenuUi.Paragraph("Conquista el 60 % de las ciudades. Completa países para recibir refuerzos de sus hogueras."));
+
+            var facts = new VisualElement { name = "HUD menu facts" }; RtsUiStyle.Row(facts); facts.style.marginTop = 14; facts.style.marginBottom = 14;
+            facts.style.paddingTop = facts.style.paddingBottom = 10; facts.style.borderTopWidth = facts.style.borderBottomWidth = 1; facts.style.borderTopColor = facts.style.borderBottomColor = MenuUi.Line;
+            facts.Add(MenuUi.Fact(RtsGlyph.Ranking, "", "posición", out var rank));
+            facts.Add(MenuUi.Fact(RtsGlyph.Sword, "", "unidades", out var units));
+            facts.Add(MenuUi.Fact(RtsGlyph.Queue, "", "duración", out var time));
+            void Figures()
+            {
+                int position = 1; for (int i = 1; i < session.PlayerCount; i++) if (hud.PlayerCities[i] > hud.PlayerCities[0]) position++;
+                rank.text = position + " / " + session.PlayerCount;
+                units.text = hud.PlayerUnits[0].ToString(); time.text = Duration(session.BattleTime);
+            }
+            Figures(); liveModal.Add(Figures); panel.Add(facts);
+
+            if (confirmingExit) { BuildExitConfirmation(panel); return; }
+            var row = SettingsButtons(panel); row.style.marginTop = 0;
+            MenuAction(row, "CLASIFICACIÓN", ShowPlayers, "HUD menu ranking");
+            MenuAction(row, "DESGLOSE DEL ORO", ShowIncome, "HUD menu income");
+            MenuAction(row, "REINICIAR PARTIDA", () => AskExit(true), "HUD menu restart");
+            MenuAction(row, "SALIR AL MENÚ PRINCIPAL", () => AskExit(false), "HUD menu new match");
+            var seed = MenuUi.Paragraph(GameText.Format("Semilla {0} · {1}", session.Seed, session.LayoutName), 12); seed.style.marginTop = 8; panel.Add(seed);
+        }
+
+        static void MenuAction(VisualElement row, string text, System.Action action, string name)
+        {
+            var button = RtsUiStyle.Button(text, action, name);
+            button.style.flexGrow = 1; button.style.flexShrink = 1; button.style.minWidth = 0; button.style.width = Length.Percent(UiViewport.IsPortrait ? 100 : 47);
+            button.style.whiteSpace = WhiteSpace.Normal; button.style.fontSize = 13; row.Add(button);
+        }
+
+        bool restartAfterExit;
+        internal void ReviewExitConfirmation() { OpenMenuSection("game"); AskExit(false); }
+        void AskExit(bool restart) { restartAfterExit = restart; confirmingExit = true; BuildRetainedUi(false); }
+
+        // Both exits lose the match, so they ask first, in place and with the safe choice at hand.
+        void BuildExitConfirmation(VisualElement panel)
+        {
+            var box = new VisualElement { name = "HUD exit confirmation" }; MenuUi.Padding(box, 14, 12); MenuUi.Border(box, new Color(.80f, .38f, .28f)); box.style.backgroundColor = new Color(.16f, .07f, .055f);
+            var question = MenuUi.Paragraph(restartAfterExit ? "¿Reiniciar la partida desde el principio?" : "¿Salir al menú principal?", 16, RtsUiStyle.Text); question.style.unityFontStyleAndWeight = FontStyle.Bold; box.Add(question);
+            box.Add(MenuUi.Paragraph("Esta partida no se guarda y se perderá."));
+            var row = SettingsButtons(box); row.style.marginTop = 10;
+            row.Add(MenuUi.Danger(restartAfterExit ? "REINICIAR" : "SALIR", restartAfterExit ? RestartMatch : FrontEndController.Open, "HUD exit confirm"));
+            row.Add(RtsUiStyle.Button("CANCELAR", () => { confirmingExit = false; BuildRetainedUi(false); }, "HUD exit cancel"));
+            panel.Add(box);
+        }
+
+        static string Duration(float seconds)
+        {
+            int total = Mathf.Max(0, Mathf.FloorToInt(seconds));
+            return total >= 3600 ? $"{total / 3600}:{total / 60 % 60:00}:{total % 60:00}" : $"{total / 60}:{total % 60:00}";
         }
 
         void BuildSoundSection(VisualElement panel)
         {
-            AddSection(panel, "SONIDO");
             SettingSwitch(panel, "Sonido", () => !Sfx.Muted, on => Sfx.SetMuted(!on), "Audio mute");
             SettingSlider(panel, "Volumen general", Sfx.MasterVolume, Sfx.SetMasterVolume, "Audio master");
             SettingSlider(panel, "Efectos", Sfx.EffectsVolume, Sfx.SetEffectsVolume, "Audio effects");
@@ -130,7 +243,6 @@ namespace RiskAI
 
         void BuildCameraSection(VisualElement panel)
         {
-            AddSection(panel, "CÁMARA");
             SettingSlider(panel, "Velocidad de la cámara", Mathf.InverseLerp(.5f, 3f, controller.CameraRig.PanSpeed), value =>
             {
                 controller.CameraRig.PanSpeed = Mathf.Lerp(.5f, 3f, value);
@@ -142,11 +254,12 @@ namespace RiskAI
             var row = SettingsButtons(panel);
             row.Add(RtsUiStyle.Button("CENTRAR MAPA", controller.CameraRig.FrameMap, "Camera frame map"));
             row.Add(RtsUiStyle.Button("RESTABLECER CÁMARA", controller.CameraRig.ResetView, "Camera reset"));
+            // Diagnostics stay out of the main page.
+            LiveInfo(panel, () => RuntimeDiagnostics.LatestReport == null ? "Recogiendo muestra de rendimiento…" : GameText.Format("Rendimiento: {0} ms medio · {1} ms máximo · {2} unidades · {3} MB Unity.", RuntimeDiagnostics.LatestAverageMs.ToString("F1"), RuntimeDiagnostics.LatestMaximumMs.ToString("F1"), RuntimeDiagnostics.LatestUnits, (RuntimeDiagnostics.LatestUnityAllocatedBytes / 1048576f).ToString("F0")), liveModal);
         }
 
         void BuildControlsSection(VisualElement panel)
         {
-            AddSection(panel, "CONTROLES");
             AddInfo(panel, "Selección: clic o toque para seleccionar; arrastra un área para seleccionar tropas y edificios.");
             AddInfo(panel, "Órdenes: clic derecho en PC o una acción seguida de toque en tabletas. B/D embarca y desembarca.");
             AddInfo(panel, "Cámara: rueda para zoom, arrastre derecho para mover y botón central para girar. Desliza dos dedos en el touchpad para mover el mapa y pellizca para ampliar. En pantalla táctil, dos dedos mueven y amplían; tres dedos giran.");
@@ -155,7 +268,6 @@ namespace RiskAI
 
         void BuildLanguageSection(VisualElement panel)
         {
-            AddSection(panel, "IDIOMA");
             var row = SettingsButtons(panel);
             foreach (var option in new[] { (GameLanguage.Spanish, "ESPAÑOL"), (GameLanguage.English, "ENGLISH") })
             {
@@ -170,11 +282,6 @@ namespace RiskAI
                 row.Add(button);
             }
             AddInfo(panel, "La elección se guarda para las próximas partidas.");
-        }
-
-        static void AddSection(VisualElement root, string text)
-        {
-            var title = RtsUiStyle.Title(text, null, UiViewport.IsCompact ? 14 : 16); title.style.marginTop = 2; title.style.marginBottom = 8; root.Add(title);
         }
 
         static VisualElement SettingsButtons(VisualElement panel)
@@ -240,10 +347,41 @@ namespace RiskAI
             row.Add(button);
         }
 
+        void BuildResultHeader(VisualElement panel)
+        {
+            bool won = session.Winner == 0, compact = UiViewport.IsCompact;
+            var head = new VisualElement { name = "HUD modal header" }; head.style.flexShrink = 0; head.style.alignItems = Align.Center; head.style.marginBottom = compact ? 8 : 14;
+            if (!compact || UiViewport.IsPortrait)
+            {
+                var seal = new RtsHeraldicSeal(won ? RtsUiStyle.Gold : new Color(.72f, .36f, .28f), !won); seal.style.width = 58; seal.style.height = 66; seal.style.marginBottom = 8; head.Add(seal);
+            }
+            var title = RtsUiStyle.Title(won ? "VICTORIA" : "DERROTA", "HUD modal title", compact ? 30 : 44); title.style.unityTextAlign = TextAnchor.MiddleCenter;
+            // Letter spacing makes a centred label measure short, and it would break its last letter onto a second line.
+            title.style.whiteSpace = WhiteSpace.NoWrap; title.style.alignSelf = Align.Stretch;
+            if (!won) title.style.color = new Color(.90f, .50f, .40f); MenuUi.Margin(title, 0); head.Add(title);
+            var detail = MenuUi.Paragraph(GameText.Format("{0} controla {1}", VisualFactory.TeamName(session.Winner), MenuUi.MapTitle(MapLayout.Scenario)), 14, RtsUiStyle.Text); detail.style.unityTextAlign = TextAnchor.MiddleCenter; head.Add(detail);
+            panel.Add(head);
+        }
+
         void BuildResult(VisualElement panel)
         {
-            AddInfo(panel, VisualFactory.TeamName(session.Winner) + " controla " + MapLayout.MapName);
-            panel.Add(RtsUiStyle.Button("NUEVA PARTIDA", FrontEndController.Open));
+            var facts = new VisualElement { name = "HUD result facts" }; RtsUiStyle.Row(facts); facts.style.marginBottom = 12;
+            facts.style.paddingTop = facts.style.paddingBottom = 10; facts.style.borderTopWidth = facts.style.borderBottomWidth = 1; facts.style.borderTopColor = facts.style.borderBottomColor = MenuUi.Line;
+            facts.Add(MenuUi.Fact(RtsGlyph.City, hud.OwnedTowns.ToString(), "ciudades"));
+            facts.Add(MenuUi.Fact(RtsGlyph.Sword, session.Kills[0].ToString(), "bajas causadas"));
+            facts.Add(MenuUi.Fact(RtsGlyph.Queue, Duration(session.BattleTime), "duración"));
+            panel.Add(facts);
+            panel.Add(MenuUi.FieldLabel("CLASIFICACIÓN"));
+            var order = RankedPlayers();
+            for (int i = 0; i < order.Count; i++)
+            {
+                int player = order[i]; var row = new VisualElement { name = "HUD result row " + i }; RtsUiStyle.Row(row);
+                MenuUi.Padding(row, 8, 4); if (player == 0) row.style.backgroundColor = MenuUi.Selected;
+                var chip = new VisualElement(); chip.style.width = chip.style.height = 12; chip.style.marginRight = 8; chip.style.flexShrink = 0; chip.style.backgroundColor = VisualFactory.TeamColor(player); row.Add(chip);
+                var name = MenuUi.Paragraph(GameText.Format("{0}. {1}", i + 1, VisualFactory.TeamName(player)), 13, player == 0 ? RtsUiStyle.Gold : RtsUiStyle.Text); name.style.flexGrow = 1; row.Add(name);
+                row.Add(MenuUi.Paragraph(session.IsPlayerEliminated(player) ? GameText.Localize("Eliminado") : GameText.Format("{0} ciudades", hud.PlayerCities[player]), 13));
+                panel.Add(row);
+            }
         }
     }
 }

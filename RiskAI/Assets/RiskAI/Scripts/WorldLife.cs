@@ -51,7 +51,10 @@ namespace RiskAI
                 }
             }
             var reeds=new GameObject("Lakeside reeds");reeds.transform.SetParent(root,false);var mesh=resources.Track(new Mesh{name="Original reed tufts"});
-            mesh.SetVertices(vertices);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();
+            mesh.SetVertices(vertices);mesh.SetTriangles(triangles,0);
+            // Both faces share vertices, so averaged face normals cancel out and shade black.
+            var up=new Vector3[vertices.Count];for(int i=0;i<up.Length;i++)up[i]=Vector3.up;
+            mesh.normals=up;mesh.RecalculateBounds();
             reeds.AddComponent<MeshFilter>().sharedMesh=mesh;reeds.AddComponent<MeshRenderer>().sharedMaterial=VisualFactory.Mat(new Color(.31f,.39f,.13f));
         }
         static Material AtmosphereMaterial() => Resources.Load<Material>("Atmosphere") ?? VisualFactory.Mat(Color.white);
@@ -127,7 +130,7 @@ namespace RiskAI
         {
             var mesh = resources.Track(new Mesh()); float side = left ? -1 : 1;
             mesh.vertices = new[] { Vector3.zero, new Vector3(side * .65f, .08f, .08f), new Vector3(side * .25f, .02f, -.24f) };
-            mesh.triangles = new[] { 0, 1, 2, 2, 1, 0 }; mesh.RecalculateNormals(); return mesh;
+            mesh.triangles = new[] { 0, 1, 2, 2, 1, 0 }; mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up }; mesh.RecalculateBounds(); return mesh;
         }
 
         static Transform FindNamed(Transform root, string name)

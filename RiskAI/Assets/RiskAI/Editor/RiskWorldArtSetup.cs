@@ -19,7 +19,7 @@ namespace RiskAI.Editor
                 importer.SaveAndReimport();
             }
             Create("PaintedSurface","RiskAI/PaintedSurface","ArchitectureAtlas");
-            Create("Meadow","RiskAI/Meadow","StrategicAtlas");
+            Create("Meadow","RiskAI/Meadow","GroundAtlas");
             var meadow=AssetDatabase.LoadAssetAtPath<Material>("Assets/RiskAI/Resources/Meadow.mat");
             meadow.SetTexture("_Biomes",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/RiskAI/Resources/Painted/BiomeAtlas-v06.png"));EditorUtility.SetDirty(meadow);
             meadow.SetTexture("_Cliffs",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/RiskAI/Resources/Painted/CliffAtlas-v07.png"));

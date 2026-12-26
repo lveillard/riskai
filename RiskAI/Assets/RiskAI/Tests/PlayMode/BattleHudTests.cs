@@ -103,6 +103,79 @@ namespace RiskAI.Tests
         }
 
         [UnityTest]
+        public IEnumerator MenuHoldsTheBattleAndLeavingItAsksFirst()
+        {
+            var controller=Object.FindFirstObjectByType<RtsController>();
+            if(battle.Paused)battle.TogglePause();
+            controller.HelpVisible=true;yield return null;yield return null;
+            Assert.That(battle.Paused,Is.True,"Opening the menu must hold the battle.");
+            var root=hud.GetComponent<UIDocument>().rootVisualElement;
+            Assert.That(root.Q("HUD exit confirmation"),Is.Null);
+            Submit(root.Q<Button>("HUD menu new match"));yield return null;
+            root=hud.GetComponent<UIDocument>().rootVisualElement;
+            Assert.That(root.Q("HUD exit confirmation"),Is.Not.Null,"Leaving loses the match, so it must ask first.");
+            Submit(root.Q<Button>("HUD exit cancel"));yield return null;
+            root=hud.GetComponent<UIDocument>().rootVisualElement;
+            Assert.That(root.Q("HUD exit confirmation"),Is.Null);
+            Submit(root.Q<Button>("HUD modal back"));yield return null;yield return null;
+            Assert.That(controller.HelpVisible,Is.False);
+            Assert.That(battle.Paused,Is.False,"Closing the menu must resume the battle it held.");
+            battle.TogglePause();
+            controller.HelpVisible=true;yield return null;yield return null;
+            controller.HelpVisible=false;yield return null;yield return null;
+            Assert.That(battle.Paused,Is.True,"A pause chosen before the menu must survive it.");
+            battle.TogglePause();
+        }
+
+        [UnityTest]
+        public IEnumerator MenuForgetsItsPageAndQuestionHoweverItCloses()
+        {
+            var controller=Object.FindFirstObjectByType<RtsController>();
+            VisualElement Root()=>hud.GetComponent<UIDocument>().rootVisualElement;
+            // Already paused, so the menu does not own the pause.
+            if(!battle.Paused)battle.TogglePause();
+            controller.HelpVisible=true;yield return null;yield return null;
+            Submit(Root().Q<Button>("HUD menu new match"));yield return null;
+            Assert.That(Root().Q("HUD exit confirmation"),Is.Not.Null);
+            controller.HelpVisible=false;yield return null;yield return null;
+            controller.HelpVisible=true;yield return null;yield return null;
+            Assert.That(Root().Q("HUD exit confirmation"),Is.Null,"A reopened menu must not greet with the exit question.");
+            Submit(Root().Q<Button>("HUD modal back"));yield return null;yield return null;
+            Assert.That(battle.Paused,Is.False,"Keep playing must resume: compact headers have no pause button.");
+            hud.ShowIncome();yield return null;
+            Assert.That(battle.Paused,Is.False,"The income page does not hold the battle.");
+            controller.HelpVisible=false;yield return null;yield return null;
+            controller.HelpVisible=true;yield return null;yield return null;
+            Assert.That(Root().Q("HUD menu tabs"),Is.Not.Null,"F1 must open the menu, not the last detail page.");
+            Assert.That(battle.Paused,Is.True);
+            controller.HelpVisible=false;yield return null;yield return null;
+            Assert.That(battle.Paused,Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator ResumingBehindTheMenuUpdatesItAndKeepsLaterPauses()
+        {
+            var controller=Object.FindFirstObjectByType<RtsController>();
+            if(battle.Paused)battle.TogglePause();
+            controller.HelpVisible=true;yield return null;yield return null;
+            var title=hud.GetComponent<UIDocument>().rootVisualElement.Q<Label>("HUD modal title");
+            Assert.That(title.text,Is.EqualTo("MATCH PAUSED"));
+            battle.TogglePause();yield return new WaitForSecondsRealtime(.25f);
+            Assert.That(battle.Paused,Is.False,"The menu must not pause again what the player resumed.");
+            Assert.That(title.text,Is.EqualTo("MENU"));
+            battle.TogglePause();yield return null;
+            controller.HelpVisible=false;yield return null;yield return null;
+            Assert.That(battle.Paused,Is.True,"A pause chosen behind the menu must survive it.");
+            battle.TogglePause();
+        }
+
+        static void Submit(Button button)
+        {
+            Assert.That(button,Is.Not.Null);
+            using(var evt=NavigationSubmitEvent.GetPooled()){evt.target=button;button.SendEvent(evt);}
+        }
+
+        [UnityTest]
         public IEnumerator RankingBoardListsEveryPlayerAndToggles()
         {
             var root=hud.GetComponent<UIDocument>().rootVisualElement;
@@ -239,6 +312,8 @@ namespace RiskAI.Tests
             // drive the normal BattleWorld rule pass. Opponent guards remain alive, so
             // this specifically covers the timed 60-percent victory rather than a
             // synthetic Winner assignment or elimination shortcut.
+            // The open menu holds the battle; the player may resume it with F10 behind the menu.
+            if(battle.Paused)battle.TogglePause();
             foreach(var town in battle.Towns)town.State.Owner=0;
             int steps=0;
             while(battle.Winner<0&&steps++<1000)
@@ -249,6 +324,9 @@ namespace RiskAI.Tests
             var labels=hud.GetComponent<UIDocument>().rootVisualElement.Query<Label>().ToList();
             Assert.That(labels.Any(label=>label.text=="VICTORY"),Is.True,
                 "A modal already open as help must rebuild as the result sheet when the normal victory rule fires.");
+            var result=hud.GetComponent<UIDocument>().rootVisualElement;
+            Assert.That(result.Q<Button>("HUD result rematch"),Is.Not.Null);
+            Assert.That(result.Query<VisualElement>().ToList().Count(e=>e.name!=null&&e.name.StartsWith("HUD result row ")),Is.EqualTo(battle.PlayerCount));
         }
 
         [UnityTest]

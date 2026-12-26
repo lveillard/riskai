@@ -19,4 +19,7 @@ float2 NaturalWarp(float2 p)
 {
  return p+(float2(NaturalNoise(p*.041),NaturalNoise(p*.047+31.7))-.5)*5;
 }
+// Painted layers meet along ragged edges: the brighter strokes of the upper layer
+// reach further than its gaps, instead of cross-fading into a blur.
+half Ragged(half weight,half detail,half softness){return smoothstep(.5-softness,.5+softness,weight+(detail-.5)*.62*saturate(4*weight*(1-weight)));}
 #endif

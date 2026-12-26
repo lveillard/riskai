@@ -33,7 +33,7 @@ namespace RiskAI
             foreach(var filter in terrain.GetComponentsInChildren<MeshFilter>())
             {
                 var mesh=filter.sharedMesh;
-                if(!mesh || !(mesh.name=="Imported land chunk" || mesh.name=="Irregular continental terrain" || mesh.name.StartsWith("Sculpted island")))continue;
+                if(!mesh || !(mesh.name=="Imported land chunk" || mesh.name==ImportedTerrain.ShorelineMeshName || mesh.name=="Irregular continental terrain" || mesh.name.StartsWith("Sculpted island")))continue;
                 CopySurface(filter,root.transform,strategic,StrategicLayer);
                 CopySurface(filter,inspectionRoot.transform,inspection,0);SurfaceCount++;
             }

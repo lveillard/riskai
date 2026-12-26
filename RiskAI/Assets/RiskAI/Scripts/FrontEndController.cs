@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using RiskAI.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -24,7 +25,13 @@ namespace RiskAI
         string validation;
         RtsUiRuntime ui;
         VisualElement content;
-        bool lastCompact;
+        ScrollView scroll;
+        VisualElement loadingFill;
+        TextField seedField;
+        bool lastCompact, lastPortrait, lastShort;
+        float lastHeight;
+        /// <summary>Phone on its side: no height for a header and a footer around the content.</summary>
+        static bool IsShort => UiViewport.LogicalHeight < 520;
         ScenarioMap lastPressedMap;
         double lastScenarioPressAt=double.NegativeInfinity;
 
@@ -49,8 +56,21 @@ namespace RiskAI
         void Update()
         {
             // A mobile keyboard changes available height, but must not recreate the focused seed field.
-            if (lastCompact != UiViewport.IsCompact)
-                Rebuild();
+            if (SeedFocused) return;
+            if (lastCompact != UiViewport.IsCompact || lastPortrait != UiViewport.IsPortrait || lastShort != IsShort || !lastCompact && Mathf.Abs(lastHeight - UiViewport.LogicalHeight) > 1) Rebuild();
+            if (loading) return;
+            var keys = Keyboard.current; if (keys == null) return;
+            if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) StartBattle();
+            else if (keys.rightArrowKey.wasPressedThisFrame) StepMap(1);
+            else if (keys.leftArrowKey.wasPressedThisFrame) StepMap(-1);
+        }
+
+        bool SeedFocused => seedField?.focusController?.focusedElement is VisualElement focused && (focused == seedField || seedField.Contains(focused));
+
+        void StepMap(int delta)
+        {
+            int index = Array.IndexOf(Maps, selectedMap);
+            SelectMap(Maps[(index + delta + Maps.Length) % Maps.Length]);
         }
 
         /// <summary>Returns from battlefield help to the standalone configuration scene.</summary>
@@ -66,7 +86,7 @@ namespace RiskAI
             if (loading) return;
             if (!int.TryParse(seedText, out int seed))
             {
-                validation = "Escribe una semilla numérica válida.";
+                validation = "Escribe una semilla numérica válida."; showAdvanced = true;
                 Rebuild();
                 return;
             }
@@ -97,7 +117,11 @@ namespace RiskAI
                 loading = false; validation = "No se encontró la escena de batalla."; Rebuild();
                 yield break;
             }
-            while (!operation.isDone) yield return null;
+            while (!operation.isDone)
+            {
+                if (loadingFill != null) loadingFill.style.width = Length.Percent(8 + 92 * Mathf.Clamp01(operation.progress / .9f));
+                yield return null;
+            }
         }
 
         static bool AutomatedLaunchRequested()
@@ -113,127 +137,143 @@ namespace RiskAI
             return automated;
         }
 
+        static readonly ScenarioMap[] Maps = { ScenarioMap.Europe, ScenarioMap.Classic, ScenarioMap.Riverlands, ScenarioMap.NewWorld };
+
+        static string MapDescription(ScenarioMap map) =>
+            map == ScenarioMap.Europe ? "El continente completo a escala, con sus puertos, islas y fronteras."
+            : map == ScenarioMap.Classic ? "Costa, mesetas y un sur seco. La opción más rápida para aprender."
+            : map == ScenarioMap.Riverlands ? "Un gran río con puentes y un archipiélago al norte."
+            : "Europa y América separadas por el océano. Partidas largas y mucha flota.";
+
+        static string MapPace(ScenarioMap map) => map == ScenarioMap.Classic ? "Corta" : map == ScenarioMap.Riverlands ? "Media" : map == ScenarioMap.Europe ? "Larga" : "Muy larga";
+
         void Rebuild()
         {
             if (!ui) return;
-            lastCompact = UiViewport.IsCompact;
+            float offset = scroll != null ? scroll.scrollOffset.y : 0;
+            scroll = null; loadingFill = null; seedField = null;
+            lastCompact = UiViewport.IsCompact; lastPortrait = UiViewport.IsPortrait; lastShort = IsShort; lastHeight = UiViewport.LogicalHeight;
             content = new VisualElement { name = "Front end content" };
             content.style.flexGrow = 1; content.style.backgroundColor = RtsUiStyle.Slate;
-            content.style.paddingLeft = UiViewport.IsCompact ? 12 : 32;
-            content.style.paddingRight = UiViewport.IsCompact ? 12 : 32;
-            content.style.paddingTop = UiViewport.IsCompact ? 10 : 26;
-            content.style.paddingBottom = UiViewport.IsCompact ? 10 : 26;
             if (loading) BuildLoading(content); else BuildSetup(content);
             ui.SetContent(content);
+            if (offset <= 0 || scroll == null) return;
+            // A choice rebuilds the screen; the reader stays where they were.
+            var restored = scroll;
+            restored.contentContainer.RegisterCallbackOnce<GeometryChangedEvent>(_ => restored.scrollOffset = new Vector2(0, offset));
         }
 
         void BuildLoading(VisualElement root)
         {
-            root.style.justifyContent = Justify.Center;
+            var image = MenuUi.MapImage(selectedMap);
+            image.style.position = Position.Absolute; image.style.left = image.style.right = image.style.top = image.style.bottom = 0; image.style.opacity = .5f;
+            root.Add(image);
+            root.style.justifyContent = Justify.Center; root.style.paddingLeft = root.style.paddingRight = 16;
             var panel = RtsUiStyle.Panel("Loading panel");
-            panel.style.width = Length.Percent(100); panel.style.maxWidth = 700;
-            panel.style.minWidth = 0; panel.style.flexShrink = 1;
-            panel.style.alignSelf = Align.Center;
-            var title = RtsUiStyle.Label("PREPARANDO LA CONQUISTA", null, UiViewport.IsCompact ? 20 : 24);
-            var detail = RtsUiStyle.Label(MapLayout.ScenarioDetail(selectedMap) + " · " + selectedPlayers + " jugadores", null, UiViewport.IsCompact ? 14 : 16);
-            var status = RtsUiStyle.Label("Cargando terreno, ciudades y rutas…", null, 14);
-            foreach (var label in new[] { title, detail, status })
-            {
-                label.style.whiteSpace = WhiteSpace.Normal;
-                label.style.minWidth = 0; label.style.maxWidth = Length.Percent(100);
-                label.style.flexShrink = 1; panel.Add(label);
-            }
+            panel.style.width = Length.Percent(100); panel.style.maxWidth = 620; panel.style.alignSelf = Align.Center;
+            MenuUi.Padding(panel, UiViewport.IsCompact ? 18 : 28, UiViewport.IsCompact ? 18 : 24);
+            var eyebrow = MenuUi.FieldLabel("PREPARANDO LA CONQUISTA"); panel.Add(eyebrow);
+            panel.Add(RtsUiStyle.Title(MenuUi.MapTitle(selectedMap), null, UiViewport.IsCompact ? 26 : 34));
+            panel.Add(MenuUi.Paragraph(MapLayout.ScenarioDetail(selectedMap) + " · " + GameText.Format("{0} jugadores", selectedPlayers), 14, RtsUiStyle.Text));
+            var bar = MenuUi.Bar("Loading progress", out loadingFill, 10); loadingFill.style.width = Length.Percent(8);
+            bar.style.marginTop = 14; bar.style.marginBottom = 8; panel.Add(bar);
+            panel.Add(MenuUi.Paragraph("Cargando terreno, ciudades y rutas…"));
+            panel.Add(MenuUi.Paragraph("Consejo: completa un país pronto. Cada ciudad suya da oro y su hoguera envía refuerzos.", 13, RtsUiStyle.Bronze));
+            panel[panel.childCount - 1].style.marginTop = 12;
             root.Add(panel);
         }
 
         void BuildSetup(VisualElement root)
         {
-            // The setup screen is a campaign briefing, not another in-match HUD.
-            // Its open banner and centered table deliberately contrast with the
-            // compact framed strips used once the battle starts.
+            bool compact = UiViewport.IsCompact, shortScreen = compact && IsShort;
+            MenuUi.Padding(root, compact ? 12 : 32, compact ? 8 : 20);
             var shell = new VisualElement { name = "Campaign setup" };
-            shell.style.width = Length.Percent(100); shell.style.maxWidth = 1360;
-            shell.style.alignSelf = Align.Center; shell.style.flexGrow = 1;
-            shell.style.minHeight = 0;
-            var header = new VisualElement { name = "Front end header" };
-            header.style.flexDirection = FlexDirection.Column;
-            header.style.flexShrink = 0;
-            header.style.paddingLeft = UiViewport.IsCompact ? 4 : 8;
-            header.style.paddingRight = UiViewport.IsCompact ? 4 : 8;
-            header.style.paddingTop = UiViewport.IsCompact ? 4 : 8;
-            header.style.paddingBottom = UiViewport.IsCompact ? 10 : 14;
-            header.style.marginBottom = UiViewport.IsCompact ? 8 : 14;
-            header.style.borderBottomWidth = 2; header.style.borderBottomColor = RtsUiStyle.Bronze;
-            var eyebrow = RtsUiStyle.Label("SALA DE GUERRA · CONFIGURA TU CAMPAÑA", "Campaign setup eyebrow", UiViewport.IsCompact ? 10 : 12);
-            eyebrow.style.color = RtsUiStyle.Bronze; eyebrow.style.letterSpacing = 1.2f; header.Add(eyebrow);
-            var titleRow = new VisualElement(); RtsUiStyle.Row(titleRow);
-            if(!UiViewport.IsCompact){var seal=new RtsHeraldicSeal(2,RtsUiStyle.Gold);seal.style.width=70;seal.style.height=76;seal.style.marginRight=18;titleRow.Add(seal);}
-            var title = RtsUiStyle.Title("RIESGUS", "Riesgus title", UiViewport.IsCompact ? 28 : 42);
-            title.style.flexGrow = 1; titleRow.Add(title);
-            var language=RtsUiStyle.Button(GameText.SwitchLabel,()=>{GameText.Toggle();Rebuild();},"Switch language");
-            language.style.width=language.style.minWidth=UiViewport.MinimumTouchTarget;language.style.marginBottom=0;titleRow.Add(language);
-            if(!UiViewport.IsCompact){var version = RtsUiStyle.Label("v"+Application.version+" · CONQUISTA", null, 12); version.style.marginLeft = 8; titleRow.Add(version);}
-            header.Add(titleRow);
-            var description = RtsUiStyle.Label("RIESGUS · Traza tu conquista. Reúne tus ejércitos. Defiende cada frontera.", null, UiViewport.IsCompact ? 13 : 15);
-            description.style.whiteSpace = WhiteSpace.Normal;description.style.color=RtsUiStyle.Muted; header.Add(description);
-            header.Add(new RtsCampaignDivider());
-            shell.Add(header);
+            shell.style.width = Length.Percent(100); shell.style.maxWidth = 1440; shell.style.alignSelf = Align.Center;
+            shell.style.flexGrow = 1; shell.style.flexShrink = 1; shell.style.minHeight = 0;
+            shell.Add(BuildHeader(shortScreen));
+            // The short header carries the start action, so its error goes right below it.
+            if (shortScreen) AddValidation(shell);
 
-            var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "Front end scroll" };
-            RtsUiStyle.ConfigureScroll(scroll);
-            scroll.horizontalScrollerVisibility=ScrollerVisibility.Hidden;
-            scroll.contentContainer.style.minWidth=0;
-            // Percentage width can include the vertical scroller itself. Bind to
-            // the actual viewport so cards keep their right border on narrow screens.
-            scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(evt =>
+            scroll = new ScrollView(ScrollViewMode.Vertical) { name = "Front end scroll" };
+            RtsUiStyle.ConfigureScroll(scroll); scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            scroll.style.flexGrow = 1; scroll.style.flexShrink = 1; scroll.style.minHeight = 0;
+            var body = new VisualElement { name = "War table setup" };
+            var maps = new VisualElement { name = "Scenario section" }; maps.style.minWidth = 0;
+            var options = new VisualElement { name = "Configuration section" }; options.style.minWidth = 0;
+            if (!compact || shortScreen)
             {
-                if(evt.newRect.width>0)scroll.contentContainer.style.width=evt.newRect.width;
-            });
-            scroll.style.flexGrow = 1; scroll.verticalScrollerVisibility = ScrollerVisibility.Auto;
-            var body=new VisualElement { name="War table setup" };
-            body.style.flexDirection=UiViewport.IsCompact?FlexDirection.Column:FlexDirection.Row;
-            var scenarios=new VisualElement();scenarios.style.minWidth=0;
-            var configuration=new VisualElement();configuration.style.minWidth=0;
-            if(!UiViewport.IsCompact)
-            {
-                scenarios.style.width=Length.Percent(53);scenarios.style.paddingRight=18;
-                configuration.style.width=Length.Percent(47);
+                body.style.flexDirection = FlexDirection.Row;
+                maps.style.flexGrow = compact ? 1 : 58; options.style.flexGrow = compact ? 1 : 42;
+                maps.style.flexBasis = options.style.flexBasis = 0; maps.style.marginRight = compact ? 14 : 24;
             }
-            BuildScenarioSection(scenarios);BuildConfigurationSection(configuration);
-            body.Add(scenarios);body.Add(configuration);scroll.Add(body);
-            shell.Add(scroll);
-
-            var footer = RtsUiStyle.Panel("Front end footer");
-            footer.style.flexDirection = UiViewport.IsCompact ? FlexDirection.Column : FlexDirection.Row;
-            footer.style.flexShrink = 0;
-            footer.style.marginTop = 12;
-            var rules = RtsUiStyle.Label("+4 oro base por ronda si conservas una ciudad · País completo: +1 por ciudad y refuerzos · Conquista el 60 %.", null, 13);
-            rules.style.flexGrow = 1; rules.style.whiteSpace = WhiteSpace.Normal; footer.Add(rules);
-            if (!string.IsNullOrEmpty(validation))
-            {
-                var error = RtsUiStyle.Label(validation, null, 13); error.style.color = new Color(1f, .48f, .36f); footer.Add(error);
-            }
-            var start = RtsUiStyle.Button("COMENZAR LA CONQUISTA", StartBattle, "Start battle");
-            start.style.backgroundColor=new Color(.35f,.245f,.09f);start.style.color=RtsUiStyle.Gold;start.style.minHeight=56;
-            if (UiViewport.IsCompact) { start.style.width = Length.Percent(100); start.style.marginRight = 0; start.style.marginBottom = 0; } else start.style.minWidth = 250;
-            footer.Add(start); shell.Add(footer); root.Add(shell);
+            BuildMaps(maps); BuildOptions(options);
+            body.Add(maps); body.Add(options);
+            // The start action closes the options column on desktop and stays pinned on phones.
+            if (!compact) options.Add(BuildStart());
+            scroll.Add(body); shell.Add(scroll);
+            if (compact && !shortScreen) shell.Add(BuildStart());
+            root.Add(shell);
         }
 
-        void BuildScenarioSection(VisualElement root)
+        VisualElement BuildHeader(bool shortScreen)
         {
+            bool compact = UiViewport.IsCompact;
+            var header = new VisualElement { name = "Front end header" }; RtsUiStyle.Row(header);
+            header.style.flexShrink = 0; header.style.paddingBottom = shortScreen ? 6 : compact ? 8 : 14; header.style.marginBottom = shortScreen ? 8 : compact ? 10 : 18;
+            header.style.borderBottomWidth = 1; header.style.borderBottomColor = RtsUiStyle.Bronze;
+            if (!compact) { var seal = new RtsHeraldicSeal(RtsUiStyle.Gold); seal.style.width = 48; seal.style.height = 54; seal.style.marginRight = 14; header.Add(seal); }
+            var words = new VisualElement(); words.style.flexGrow = 1; words.style.flexShrink = 1; words.style.minWidth = 0;
+            var eyebrow = RtsUiStyle.Label("SALA DE GUERRA · CONFIGURA TU CAMPAÑA", "Campaign setup eyebrow", compact ? 10 : 12);
+            eyebrow.style.color = RtsUiStyle.Bronze; eyebrow.style.letterSpacing = 1.2f; MenuUi.Margin(eyebrow, 0); MenuUi.Padding(eyebrow, 0, 0);
+            var title = RtsUiStyle.Title("RIESGUS", "Riesgus title", shortScreen ? 20 : compact ? 26 : 36); MenuUi.Margin(title, 0); MenuUi.Padding(title, 0, 0);
+            words.Add(eyebrow); words.Add(title); header.Add(words);
+            if (!compact) { var version = MenuUi.Paragraph("v" + Application.version, 12); version.style.marginRight = 14; header.Add(version); }
+            var language = MenuUi.Square(GameText.SwitchLabel, () => { GameText.Toggle(); Rebuild(); }, "Switch language");
+            language.style.fontSize = 14; language.tooltip = GameText.Localize("Cambiar idioma"); header.Add(language);
+            if (shortScreen)
+            {
+                var start = MenuUi.Primary("COMENZAR", StartBattle, "Start battle"); start.style.minHeight = UiViewport.MinimumTouchTarget;
+                start.style.marginLeft = 10; start.style.minWidth = 150; header.Add(start);
+            }
+            return header;
+        }
+
+        void BuildMaps(VisualElement root)
+        {
+            bool compact = UiViewport.IsCompact;
             root.Add(SectionTitle("Elige tu campo de batalla"));
-            var grid = new VisualElement { name = "Scenario cards" };
-            RtsUiStyle.Row(grid, true);grid.style.alignItems=Align.Stretch; grid.style.marginBottom = 16;
-            ScenarioCard(grid, ScenarioMap.Europe, "EUROPE", "Territorio importado a escala con puertos y fronteras reales.");
-            ScenarioCard(grid, ScenarioMap.Classic, "LAS MARCAS", "Costa, mesetas y un sur seco para campañas rápidas.");
-            ScenarioCard(grid, ScenarioMap.Riverlands, "CUATRO RIBERAS", "Río central, puente y un archipiélago al norte.");
-            ScenarioCard(grid, ScenarioMap.NewWorld, "NEW WORLD · EUROPA Y AMÉRICA", "Europa y América para una conquista de gran escala.");
+            root.Add(BuildSelectedMap());
+            var grid = new VisualElement { name = "Scenario cards" }; RtsUiStyle.Row(grid, compact); grid.style.alignItems = Align.Stretch;
+            grid.style.marginTop = compact ? 8 : 12; grid.style.marginLeft = grid.style.marginRight = -4;
+            foreach (var map in Maps) grid.Add(ScenarioCard(map));
             root.Add(grid);
         }
 
-        void ScenarioCard(VisualElement parent, ScenarioMap map, string title, string description)
+        /// <summary>Large view of the chosen battlefield with the figures that decide a choice.</summary>
+        VisualElement BuildSelectedMap()
         {
-            bool chosen = selectedMap == map;
+            bool compact = UiViewport.IsCompact;
+            var card = new VisualElement { name = "Selected scenario" }; MenuUi.Border(card, RtsUiStyle.Bronze); card.style.backgroundColor = RtsUiStyle.PanelColor;
+            var image = MenuUi.MapImage(selectedMap);
+            // Desktop heights that keep the whole setup on one screen.
+            image.style.height = compact ? (IsShort ? 96 : 130) : Mathf.Clamp(UiViewport.LogicalHeight - 450, 150, 480);
+            card.Add(image);
+            var words = new VisualElement(); MenuUi.Padding(words, compact ? 12 : 18, compact ? 8 : 12);
+            var title = RtsUiStyle.Title(MenuUi.MapTitle(selectedMap), "Selected scenario title", compact ? 18 : 24); MenuUi.Margin(title, 0); MenuUi.Padding(title, 0, 0); words.Add(title);
+            words.Add(MenuUi.Paragraph(MapDescription(selectedMap), compact ? 13 : 14, RtsUiStyle.Text));
+            var facts = new VisualElement(); RtsUiStyle.Row(facts); facts.style.marginTop = compact ? 6 : 10;
+            var detail = MapLayout.ScenarioDetail(selectedMap).Split(new[] { " · " }, StringSplitOptions.None);
+            facts.Add(MenuUi.Fact(RtsGlyph.City, FirstNumber(detail, 0), "ciudades"));
+            facts.Add(MenuUi.Fact(RtsGlyph.Shield, FirstNumber(detail, 1), "países"));
+            facts.Add(MenuUi.Fact(RtsGlyph.Queue, GameText.Localize(MapPace(selectedMap)), "duración"));
+            words.Add(facts); card.Add(words);
+            return card;
+        }
+        static string FirstNumber(string[] parts, int index) => index < parts.Length ? parts[index].Trim().Split(' ')[0] : "—";
+
+        Button ScenarioCard(ScenarioMap map)
+        {
+            bool chosen = selectedMap == map, compact = UiViewport.IsCompact;
             var button = RtsUiStyle.Button("", () => SelectMap(map), "Map " + map);
             button.RegisterCallback<PointerDownEvent>(evt =>
             {
@@ -250,32 +290,109 @@ namespace RiskAI
                 StartBattle();
                 evt.StopImmediatePropagation();
             },TrickleDown.TrickleDown);
-            button.style.flexGrow = 1;
-            if (UiViewport.IsCompact) { button.style.width = Length.Percent(100); button.style.marginRight = 0; }
-            else { button.style.width=Length.Percent(47);button.style.minWidth=0; }
-            button.style.minHeight = UiViewport.IsCompact ? 108 : 186;
-            button.style.backgroundColor = chosen ? new Color(.20f, .18f, .10f, 1) : RtsUiStyle.Card;
-            button.style.paddingTop=12;button.style.paddingBottom=12;
-            var composition=new VisualElement();composition.pickingMode=PickingMode.Ignore;
-            composition.style.flexDirection=UiViewport.IsCompact?FlexDirection.Row:FlexDirection.Column;
-            composition.style.alignItems=UiViewport.IsCompact?Align.Center:Align.FlexStart;
-            var accent=map==ScenarioMap.Classic?new Color(.60f,.72f,.43f):map==ScenarioMap.Riverlands?new Color(.43f,.68f,.69f):map==ScenarioMap.Europe?new Color(.88f,.67f,.36f):new Color(.70f,.60f,.83f);
-            var seal=new RtsHeraldicSeal((int)map,accent);seal.style.width=UiViewport.IsCompact?54:50;seal.style.height=UiViewport.IsCompact?66:58;seal.style.marginRight=12;
-            var words=new VisualElement();words.style.minWidth=0;words.style.flexShrink=1;
-            var titleLabel = RtsUiStyle.Title(title, null, 15);
-            var detail = RtsUiStyle.Label(GameText.Format("{0} · máx. {1} jugadores", MapLayout.ScenarioDetail(map), MapLayout.MaximumPlayersForScenario(map)), null, 13); detail.style.color = RtsUiStyle.Bronze; detail.style.whiteSpace = WhiteSpace.Normal;
-            var body = RtsUiStyle.Label(description, null, 12); body.style.color = RtsUiStyle.Muted; body.style.whiteSpace = WhiteSpace.Normal;
-            words.Add(titleLabel);words.Add(detail);words.Add(body);
-            if(chosen){var selected=RtsUiStyle.Label("ELEGIDO",null,10);selected.style.color=RtsUiStyle.Gold;selected.style.marginTop=5;words.Add(selected);}
-            composition.Add(seal);composition.Add(words);button.Add(composition);parent.Add(button);
+            MenuUi.Margin(button, 4); MenuUi.Padding(button, 0, 0); button.style.overflow = Overflow.Hidden;
+            if (compact) button.style.width = new Length(47, LengthUnit.Percent); else button.style.flexBasis = 0;
+            button.style.flexGrow = 1; button.style.flexShrink = 1; button.style.minWidth = 0;
+            button.style.flexDirection = FlexDirection.Column; button.style.alignItems = Align.Stretch;
+            button.style.backgroundColor = chosen ? MenuUi.Selected : RtsUiStyle.Card;
+            MenuUi.Border(button, chosen ? RtsUiStyle.Gold : new Color(.42f, .34f, .20f), chosen ? 3 : 1);
+            button.tooltip = GameText.Localize("Doble clic para empezar directamente");
+            var image = MenuUi.MapImage(map); image.style.height = compact ? 52 : 84; image.style.opacity = chosen ? 1 : .72f; button.Add(image);
+            var words = new VisualElement { pickingMode = PickingMode.Ignore }; MenuUi.Padding(words, 8, 6);
+            var name = MenuUi.Paragraph(MenuUi.MapTitle(map), 13, chosen ? RtsUiStyle.Gold : RtsUiStyle.Text); name.style.unityFontStyleAndWeight = FontStyle.Bold; name.pickingMode = PickingMode.Ignore;
+            var players = MenuUi.Paragraph(GameText.Format("hasta {0} jugadores", MapLayout.MaximumPlayersForScenario(map)), 11); players.pickingMode = PickingMode.Ignore;
+            words.Add(name); words.Add(players); button.Add(words);
+            return button;
         }
 
-        void BuildConfigurationSection(VisualElement root)
+        void BuildOptions(VisualElement root)
         {
-            root.Add(SectionTitle("Prepara la expedición"));
-            var panel = RtsUiStyle.Panel("Match configuration"); panel.style.marginBottom = 16;
-            AddPlayers(panel); AddSeed(panel); AddLayout(panel); AddDifficulty(panel); AddMountains(panel);
-            root.Add(panel);
+            bool compact = UiViewport.IsCompact;
+            var heading = SectionTitle("Prepara la expedición"); if (compact && !IsShort) heading.style.marginTop = 14; root.Add(heading);
+            var panel = RtsUiStyle.Panel("Match configuration"); MenuUi.Padding(panel, compact ? 14 : 22, compact ? 14 : 18);
+            panel.style.flexShrink = 0; root.Add(panel);
+
+            int maximum = MapLayout.MaximumPlayersForScenario(selectedMap);
+            var players = Field(panel, GameText.Format("JUGADORES · MÁXIMO {0}", maximum)); RtsUiStyle.Row(players);
+            players.Add(MenuUi.Square("−", () => AdjustPlayers(-1), "Fewer players", selectedPlayers > 2));
+            var count = RtsUiStyle.Label(selectedPlayers.ToString(), "Player count", 24); count.style.color = RtsUiStyle.Gold; count.style.unityFontStyleAndWeight = FontStyle.Bold; count.style.minWidth = 56; count.style.unityTextAlign = TextAnchor.MiddleCenter; players.Add(count);
+            players.Add(MenuUi.Square("+", () => AdjustPlayers(1), "More players", selectedPlayers < maximum));
+            var rivals = MenuUi.Paragraph(selectedPlayers == 2 ? GameText.Localize("Tú contra 1 rival") : GameText.Format("Tú contra {0} rivales", selectedPlayers - 1), 14, RtsUiStyle.Text);
+            rivals.style.marginLeft = 14; players.Add(rivals);
+
+            var difficulty = Field(panel, "DIFICULTAD DE IA");
+            difficulty.Add(MenuUi.Segmented("Difficulty", new[] { "Relajada", "Estándar", "Difícil" }, DifficultyIndex(), index =>
+                { selectedDifficulty = Difficulties[index]; Rebuild(); }));
+            difficulty.Add(Hint(selectedDifficulty == BattleSession.AiDifficulty.Relaxed ? "Los rivales atacan poco y con grupos pequeños."
+                : selectedDifficulty == BattleSession.AiDifficulty.Hard ? "Oleadas coordinadas y presión constante sobre tus fronteras." : "Rivales que se expanden y coordinan sus ataques."));
+
+            var layout = Field(panel, "REPARTO INICIAL");
+            layout.Add(MenuUi.Segmented("Layout", new[] { "Al azar", "Por países", "Fijo" }, Array.IndexOf(Layouts, selectedLayout), index =>
+                { selectedLayout = Layouts[index]; Rebuild(); }));
+            layout.Add(Hint(selectedLayout == BattleSession.StartLayout.RandomCities ? "Las ciudades se reparten sueltas por todo el mapa, como en el Risk."
+                : selectedLayout == BattleSession.StartLayout.RandomCountries ? "Cada jugador empieza con países completos en un lugar al azar." : "Siempre las mismas posiciones. Útil para practicar."));
+
+            var advanced = Field(panel, null, true);
+            var toggle = RtsUiStyle.Button("", () => { showAdvanced = !showAdvanced; Rebuild(); }, "Advanced options");
+            MenuUi.Margin(toggle, 0); toggle.style.flexDirection = FlexDirection.Row; toggle.style.alignItems = Align.Center; toggle.style.backgroundColor = Color.clear; MenuUi.Border(toggle, MenuUi.Line);
+            var arrow = new RtsIcon(showAdvanced ? RtsGlyph.ChevronUp : RtsGlyph.ChevronDown, 14); arrow.style.marginRight = 10; toggle.Add(arrow);
+            var caption = MenuUi.Paragraph("Opciones avanzadas", 13, RtsUiStyle.Text); caption.pickingMode = PickingMode.Ignore; toggle.Add(caption);
+            advanced.Add(toggle);
+            if (showAdvanced) BuildAdvanced(panel);
+        }
+
+        void BuildAdvanced(VisualElement panel)
+        {
+            var seed = Field(panel, "SEMILLA", !IsImported(selectedMap)); var row = new VisualElement(); RtsUiStyle.Row(row); seed.Add(row);
+            seedField = new TextField { value = seedText, maxLength = 11, name = "Match seed" };
+            seedField.style.height = 44; seedField.style.flexGrow = 1; seedField.style.flexShrink = 1; seedField.style.minWidth = 90; seedField.style.marginLeft = 0; seedField.style.marginRight = 8;
+            seedField.RegisterValueChangedCallback(change => seedText = change.newValue); row.Add(seedField);
+            var fresh = RtsUiStyle.Button("NUEVA SEMILLA", () => { BattleSession.NewSeed(); seedText = BattleSession.SeedForNewMatch.ToString(); validation = null; Rebuild(); }, "New seed");
+            MenuUi.Margin(fresh, 0); fresh.style.fontSize = 12; row.Add(fresh);
+            seed.Add(Hint("La misma semilla repite el mismo reparto."));
+            if (!IsImported(selectedMap)) return;
+            var relief = Field(panel, "RELIEVE", true);
+            relief.Add(MenuUi.Segmented("Source mountains", new[] { "Original", "Con cordilleras" }, sourceMountains ? 1 : 0, index => { sourceMountains = index == 1; Rebuild(); }));
+        }
+
+        VisualElement BuildStart()
+        {
+            bool compact = UiViewport.IsCompact;
+            var footer = new VisualElement { name = "Front end footer" }; footer.style.flexShrink = 0; footer.style.marginTop = compact ? 8 : 16;
+            AddValidation(footer);
+            var start = MenuUi.Primary("COMENZAR LA CONQUISTA", StartBattle, "Start battle"); if (!compact) { start.style.minHeight = 64; start.style.fontSize = 19; }
+            footer.Add(start);
+            if (compact) return footer;
+            var goal = MenuUi.Paragraph("Conquista el 60 % de las ciudades para ganar. Un país completo da +1 de oro por ciudad y refuerzos.", 13);
+            goal.style.marginTop = 12; goal.style.unityTextAlign = TextAnchor.MiddleCenter; footer.Add(goal);
+            return footer;
+        }
+
+        void AddValidation(VisualElement parent)
+        {
+            if (string.IsNullOrEmpty(validation)) return;
+            var error = MenuUi.Paragraph(validation, 13, new Color(1f, .55f, .42f)); error.name = "Setup error"; error.style.marginBottom = 6; parent.Add(error);
+        }
+
+        static readonly BattleSession.AiDifficulty[] Difficulties = { BattleSession.AiDifficulty.Relaxed, BattleSession.AiDifficulty.Standard, BattleSession.AiDifficulty.Hard };
+        static readonly BattleSession.StartLayout[] Layouts = { BattleSession.StartLayout.RandomCities, BattleSession.StartLayout.RandomCountries, BattleSession.StartLayout.Fixed };
+        bool showAdvanced;
+        int DifficultyIndex() => Array.IndexOf(Difficulties, selectedDifficulty);
+        static bool IsImported(ScenarioMap map) => map == ScenarioMap.Europe || map == ScenarioMap.NewWorld;
+
+        static VisualElement Field(VisualElement panel, string heading, bool last = false)
+        {
+            var field = new VisualElement(); field.style.marginBottom = last ? 0 : UiViewport.IsCompact ? 14 : 18;
+            if (heading != null) panel.Add(MenuUi.FieldLabel(heading));
+            panel.Add(field); return field;
+        }
+
+        static Label Hint(string text) { var hint = MenuUi.Paragraph(text, 12); hint.style.marginTop = 6; return hint; }
+
+        static Label SectionTitle(string text)
+        {
+            // The decorative face nests its capitals at small sizes; headings stay in the text face.
+            var title = RtsUiStyle.Label(text, null, UiViewport.IsCompact ? 15 : 18); title.style.color = RtsUiStyle.Gold; title.style.unityFontStyleAndWeight = FontStyle.Bold; MenuUi.Margin(title, 0); MenuUi.Padding(title, 0, 0); title.style.marginBottom = UiViewport.IsCompact ? 8 : 10; return title;
         }
 
         void SelectMap(ScenarioMap map)
@@ -296,71 +413,6 @@ namespace RiskAI
             playersAdjusted = true;
             selectedPlayers = Mathf.Clamp(selectedPlayers + delta, 2, MapLayout.MaximumPlayersForScenario(selectedMap));
             Rebuild();
-        }
-
-        void AddPlayers(VisualElement parent)
-        {
-            var row = NewFieldRow(parent, GameText.Format("JUGADORES · MÁXIMO {0}", MapLayout.MaximumPlayersForScenario(selectedMap)));
-            row.Add(RtsUiStyle.Button("−", () => AdjustPlayers(-1)));
-            var count = RtsUiStyle.Label(GameText.Format("{0} · tú y {1} IA", selectedPlayers, selectedPlayers - 1), null, 15); count.style.minWidth = 154; row.Add(count);
-            row.Add(RtsUiStyle.Button("+", () => AdjustPlayers(1)));
-        }
-
-        void AddSeed(VisualElement parent)
-        {
-            var row = NewFieldRow(parent, "SEMILLA");
-            var field = new TextField { value = seedText, maxLength = 11, name = "Match seed" }; field.style.minHeight = 44; field.style.minWidth = 150;
-            field.RegisterValueChangedCallback(change => seedText = change.newValue); row.Add(field);
-            row.Add(RtsUiStyle.Button("NUEVA SEMILLA", () => { BattleSession.NewSeed(); seedText = BattleSession.SeedForNewMatch.ToString(); Rebuild(); }));
-        }
-
-        void AddLayout(VisualElement parent)
-        {
-            var row = NewFieldRow(parent, "REPARTO INICIAL");
-            Choice(row, "Ciudades al azar", selectedLayout == BattleSession.StartLayout.RandomCities, () => selectedLayout = BattleSession.StartLayout.RandomCities);
-            Choice(row, "Países iniciales", selectedLayout == BattleSession.StartLayout.RandomCountries, () => selectedLayout = BattleSession.StartLayout.RandomCountries);
-            Choice(row, "Posiciones fijas", selectedLayout == BattleSession.StartLayout.Fixed, () => selectedLayout = BattleSession.StartLayout.Fixed);
-        }
-
-        void AddDifficulty(VisualElement parent)
-        {
-            var row = NewFieldRow(parent, "DIFICULTAD DE IA");
-            Choice(row, "Relajada · tácticas sencillas", selectedDifficulty == BattleSession.AiDifficulty.Relaxed, () => selectedDifficulty = BattleSession.AiDifficulty.Relaxed);
-            Choice(row, "Estándar · mayor coordinación", selectedDifficulty == BattleSession.AiDifficulty.Standard, () => selectedDifficulty = BattleSession.AiDifficulty.Standard);
-            Choice(row, "Difícil · oleadas coordinadas", selectedDifficulty == BattleSession.AiDifficulty.Hard, () => selectedDifficulty = BattleSession.AiDifficulty.Hard);
-        }
-
-        void AddMountains(VisualElement parent)
-        {
-            bool imported = selectedMap == ScenarioMap.Europe || selectedMap == ScenarioMap.NewWorld;
-            var row = NewFieldRow(parent, "RELIEVE IMPORTADO");
-            var toggle = new Toggle(GameText.Localize("Añadir cordilleras suaves a Europe y New World")) { value = sourceMountains, name = "Source mountains" };
-            toggle.SetEnabled(imported); toggle.style.minHeight = 44;
-            toggle.style.flexShrink=1;toggle.style.whiteSpace=WhiteSpace.Normal;toggle.style.maxWidth=Length.Percent(100);
-            toggle.RegisterValueChangedCallback(change => sourceMountains = change.newValue); row.Add(toggle);
-            var note = RtsUiStyle.Label(imported ? "Respeta coordenadas y despeja anclajes." : "Disponible en escenarios importados.", null, 12);
-            note.style.color = RtsUiStyle.Muted;note.style.whiteSpace=WhiteSpace.Normal;note.style.maxWidth=Length.Percent(100);row.Add(note);
-        }
-
-        VisualElement NewFieldRow(VisualElement parent, string heading)
-        {
-            var row = new VisualElement(); RtsUiStyle.Row(row, true); row.style.marginBottom = 10;
-            var label = RtsUiStyle.Label(heading, null, 13); label.style.color = RtsUiStyle.Bronze;
-            label.style.minWidth = Length.Percent(100);label.style.marginBottom=4;
-            row.Add(label); parent.Add(row); return row;
-        }
-
-        void Choice(VisualElement parent, string text, bool selected, Action select)
-        {
-            var choice = RtsUiStyle.Button((selected ? "●  " : "") + text, () => { select(); Rebuild(); });
-            choice.style.backgroundColor = selected ? new Color(.20f, .18f, .10f, 1) : RtsUiStyle.Card; choice.style.whiteSpace = WhiteSpace.Normal;
-            if (UiViewport.IsCompact) { choice.style.width = Length.Percent(100); choice.style.marginRight = 0; }
-            parent.Add(choice);
-        }
-
-        static Label SectionTitle(string text)
-        {
-            var title = RtsUiStyle.Title(text, null, 17); title.style.marginBottom = 10; return title;
         }
     }
 }

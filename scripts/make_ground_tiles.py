@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image
 
 PAINTED = Path(__file__).resolve().parents[1] / 'RiskAI/Assets/RiskAI/Resources/Painted'
-ATLASES = ('StrategicAtlas.png', 'CliffAtlas-v07.png', 'BiomeAtlas-v06.png')
+ATLASES = ('GroundAtlas.png', 'StrategicAtlas.png', 'CliffAtlas-v07.png', 'BiomeAtlas-v06.png')
 GUTTER, WINDOW, BAND = .02, .46, .16
 
 
