@@ -63,7 +63,12 @@ namespace RiskAI
                 int i = z * Resolution + x;
                 float wx = min.x + (x + .5f) / Resolution * Bounds.z, wz = min.y + (z + .5f) / Resolution * Bounds.w;
                 if (!Field.TryUniformLand(wx, wz, out bool land)) land = MapLayout.IsLand(wx, wz);
-                if (Sites.Count == 0 || !land) { pixels[i] = new Color32(0, 0, 0, 0); continue; }
+                if (Sites.Count == 0 || !land)
+                {
+                    // Imported shores are drawn smoother than this mask: water keeps the country of the
+                    // nearest shore (alpha stays zero) so the ground can carry it up to the waterline.
+                    pixels[i] = new Color32(0, 0, MapLayout.IsImported ? (byte)(Field.CountryAt(wx, wz) + 1) : (byte)0, 0); continue;
+                }
                 Field.Sample(wx, wz, out int country, out int city, out margins[i], out cityMargins[i]);
                 int site = city >= 0 && city < session.Towns.Count ? city : 0;
                 var point = new Vector2(wx, wz);
@@ -76,6 +81,7 @@ namespace RiskAI
             // Texels per unit of vote margin: the margin places a border inside its texel.
             float cellTexels = Field.CellSize / Bounds.z * Resolution / TerritoryField.MarginPerCell;
             var borders = EncodeBorders(pixels, margins, cityMargins, Resolution, Resolution, cellTexels, out var countryDistance);
+            if (MapLayout.IsImported) EncodeGround(borders, pixels, countryDistance, margins);
             Borders = owner.Track(new Texture2D(Resolution, Resolution, TextureFormat.RGBA32, false, true)
                 { name = "Territory border distances", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp });
             Borders.SetPixels32(borders); Borders.Apply(false, true);
@@ -132,6 +138,31 @@ namespace RiskAI
             for (int i = 0; i < count; i++)
                 result[i] = new Color32(Pack(countryDistance[i]), Pack(siteDistance[i]), 255, 255);
             return result;
+        }
+        /// <summary>
+        /// Imported maps: the ground shader reads the same texture. B holds the country's ground tone
+        /// (water continues the nearest shore) and A the distance to a border that is a river.
+        /// <paramref name="scratch"/> is overwritten; it saves a third 4 MB buffer in the web heap.
+        /// </summary>
+        void EncodeGround(Color32[] borders, Color32[] pixels, float[] countryDistance, float[] scratch)
+        {
+            for (int i = 0; i < scratch.Length; i++) scratch[i] = float.MaxValue;
+            for (int z = 0; z < Resolution; z++) for (int x = 0; x < Resolution; x++)
+            {
+                int i = z * Resolution + x;
+                int country = pixels[i].b - 1;
+                borders[i].b = (byte)(NaturalBorders.ToneOf(country) * 255 / (NaturalBorders.ToneCount - 1));
+                if (pixels[i].a < 128 || countryDistance[i] > 1) continue;
+                for (int k = 0; k < 4; k++)
+                {
+                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    if (nx < 0 || nz < 0 || nx >= Resolution || nz >= Resolution) continue;
+                    var other = pixels[nz * Resolution + nx];
+                    if (other.a >= 128 && other.b != pixels[i].b && NaturalBorders.KindOf(country, other.b - 1) == BorderKind.River) { scratch[i] = countryDistance[i]; break; }
+                }
+            }
+            Chamfer(scratch, Resolution, Resolution);
+            for (int i = 0; i < scratch.Length; i++) borders[i].a = Pack(scratch[i]);
         }
         static byte Pack(float texels) => (byte)Mathf.RoundToInt(Mathf.Clamp01(texels / BorderRange) * 255);
         // Two-pass 3x3 chamfer distance, written without calls: it runs over a million texels at startup.

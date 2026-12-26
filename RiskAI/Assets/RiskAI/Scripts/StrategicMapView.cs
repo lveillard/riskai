@@ -28,6 +28,10 @@ namespace RiskAI
             // The atlas textures and the two overlay materials are tracked on this view's owner.
             Atlas=new TerritoryAtlas(session,GeneratedResourceOwner.For(transform));
             strategic=MakeMaterial(true);inspection=MakeMaterial(false);
+            // Imported ground paints its country borders from the same distances.
+            Shader.SetGlobalTexture("_RiskBorderField",Atlas.Borders);
+            Shader.SetGlobalVector("_RiskBorderGrid",new Vector4(Atlas.Bounds.x,Atlas.Bounds.y,1/Atlas.Bounds.z,1/Atlas.Bounds.w));
+            Shader.SetGlobalFloat("_RiskBorderRange",MapLayout.IsImported?TerritoryAtlas.BorderRange*Atlas.Bounds.z/Atlas.Borders.width:0);
             var root=new GameObject("Strategic terrain Â· render only");root.transform.SetParent(transform,false);
             inspectionRoot=new GameObject("Country inspection Â· terrain surface");inspectionRoot.transform.SetParent(transform,false);
             foreach(var filter in terrain.GetComponentsInChildren<MeshFilter>())
@@ -98,7 +102,8 @@ namespace RiskAI
         void OnDestroy()
         {
             // Generated assets die with their owner; this only drops the static handle.
-            if(Current==this)Current=null;
+            if(Current!=this)return;
+            Current=null;Shader.SetGlobalFloat("_RiskBorderRange",0);
         }
     }
 }

@@ -162,6 +162,23 @@ namespace RiskAI.Editor
                 try{Render(camera,readback,directory,prefix+"-map-card",center,Mathf.Min((max.y-min.y)*.5f,(max.x-min.x)*.5f*Height/Width)*.98f,89,0);}
                 finally{RenderSettings.fog=fog;}
                 if(Environment.GetCommandLineArgs().Contains("--riskai-art-card"))return;
+                if(Environment.GetCommandLineArgs().Contains("--riskai-art-borders"))
+                {
+                    // Country borders at play zoom, and the area shown when a country's standard is clicked.
+                    foreach(var entry in new[]{"Germany:26","Germany:60","Romania:40","Croatia:32","Georgia:45","Switzerland:32","Slovakia:26","Virginia:45","Ohio:60","Lithuania:40","Portugal:45","Norway:60","Jordan:40"})
+                    {
+                        int split=entry.IndexOf(':');int index=Array.FindIndex(MapLayout.Countries,c=>c.Name==entry.Substring(0,split));if(index<0)continue;
+                        Render(camera,readback,directory,prefix+"-border-"+entry.Replace(':','-').ToLowerInvariant(),MapLayout.Countries[index].CampPoint,int.Parse(entry.Substring(split+1)),55,0);
+                    }
+                    foreach(string name in new[]{"Slovakia","France"})
+                    {
+                        int index=Array.FindIndex(MapLayout.Countries,c=>c.Name==name);if(index<0)continue;
+                        StrategicMapView.Current.SelectCountry(index);
+                        foreach(int zoom in new[]{22,60})Render(camera,readback,directory,prefix+"-selected-"+name.ToLowerInvariant()+"-"+zoom,MapLayout.Countries[index].CampPoint,zoom,55,0);
+                        StrategicMapView.Current.SelectCountry(-1);
+                    }
+                    return;
+                }
                 var regions=new List<(string label,Vector3 point,float zoom)>();
                 if(MapLayout.IsImported)
                 {

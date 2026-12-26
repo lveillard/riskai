@@ -17,6 +17,9 @@ namespace RiskAI
         const float AnchorClearRadius = 8f;
         const float AnchorBlendRadius = 20f;
         static readonly float MaximumAxisRisePerMetre = Mathf.Tan(35f * Mathf.Deg2Rad) / Mathf.Sqrt(2f);
+        // Border ranges are narrower than the Alps and Pyrenees ridges, still below the same grade.
+        const float BorderLift = 3.4f, BorderHalfWidth = 9f, BorderClearRadius = 6.5f, BorderBlendRadius = 12f;
+        static readonly ConditionalWeakTable<ImportedMapData, float[]> BorderRelief = new ConditionalWeakTable<ImportedMapData, float[]>();
         static readonly ConditionalWeakTable<ImportedMapData, object> Applied = new ConditionalWeakTable<ImportedMapData, object>();
         static readonly object AppliedMarker = new object();
 
@@ -53,10 +56,59 @@ namespace RiskAI
             return true;
         }
 
+        /// <summary>
+        /// Raises a low, broken range along the borders that are mountains in reality. Runs once the
+        /// layout is configured, because the borders come from the shared territory field.
+        /// </summary>
+        public static bool ApplyBorderRanges(ImportedMapData data, System.Collections.Generic.IReadOnlyList<NaturalBorders.Point> borders)
+        {
+            if (!Enabled || data == null || !Supports(data) || BorderRelief.TryGetValue(data, out _)) return false;
+            int count = data.width * data.height;
+            var nearest = new float[count];
+            for (int i = 0; i < count; i++) nearest[i] = float.MaxValue;
+            int reach = Mathf.CeilToInt(BorderHalfWidth / data.cellSize) + 1;
+            foreach (var border in borders)
+            {
+                if (border.Kind != BorderKind.Mountains) continue;
+                int cx = Mathf.RoundToInt((border.Position.x - data.originX) / data.cellSize), cz = Mathf.RoundToInt((border.Position.y - data.originZ) / data.cellSize);
+                for (int z = Mathf.Max(0, cz - reach); z <= Mathf.Min(data.height - 1, cz + reach); z++)
+                for (int x = Mathf.Max(0, cx - reach); x <= Mathf.Min(data.width - 1, cx + reach); x++)
+                {
+                    float d = Distance(data.originX + x * data.cellSize, data.originZ + z * data.cellSize, border.Position.x, border.Position.y);
+                    if (d < nearest[z * data.width + x]) nearest[z * data.width + x] = d;
+                }
+            }
+            var original = (float[])data.heightSamples.Clone();
+            var raised = (float[])data.heightSamples.Clone();
+            for (int z = 0; z < data.height; z++) for (int x = 0; x < data.width; x++)
+            {
+                int i = z * data.width + x;
+                if (nearest[i] >= BorderHalfWidth || !IsInland(data, x, z)) continue;
+                float worldX = data.originX + x * data.cellSize, worldZ = data.originZ + z * data.cellSize;
+                // Separate summits and passes instead of one even wall.
+                float summit = Mathf.Lerp(.45f, 1, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.3f, .65f, Mathf.PerlinNoise(worldX * .09f + 13.7f, worldZ * .09f + 4.1f))));
+                float lift = BorderLift * summit * Mathf.SmoothStep(0, 1, 1 - nearest[i] / BorderHalfWidth)
+                    * AnchorMask(data, worldX, worldZ, BorderClearRadius, BorderBlendRadius);
+                // Ground already raised by the Alps or the Pyrenees keeps its own ridge.
+                lift = Mathf.Max(0, lift - ReliefAt(data, worldX, worldZ));
+                raised[i] += lift;
+            }
+            LimitAddedGrade(data, original, raised);
+            var weight = new float[count];
+            for (int i = 0; i < count; i++) weight[i] = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.5f, 2.6f, raised[i] - original[i]));
+            Array.Copy(raised, data.heightSamples, count);
+            BorderRelief.Add(data, weight);
+            return true;
+        }
+
         /// <summary>0..1 tint weight for an imported-ground rock/snow shader.</summary>
         public static float RockSnowWeightAt(ImportedMapData data, float x, float z)
         {
-            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(MaximumLift * .30f, MaximumLift, ReliefAt(data, x, z)));
+            float weight = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(MaximumLift * .30f, MaximumLift, ReliefAt(data, x, z)));
+            if (data == null || !BorderRelief.TryGetValue(data, out var borders)) return weight;
+            int ix = Mathf.Clamp(Mathf.RoundToInt((x - data.originX) / data.cellSize), 0, data.width - 1), iz = Mathf.Clamp(Mathf.RoundToInt((z - data.originZ) / data.cellSize), 0, data.height - 1);
+            // Below the snow threshold: border ranges are bare rock.
+            return Mathf.Max(weight, borders[iz * data.width + ix] * .74f);
         }
 
         static bool Supports(ImportedMapData data)
@@ -86,7 +138,8 @@ namespace RiskAI
             return MaximumLift * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(RidgeHalfWidth, 0, distance));
         }
 
-        static float GameplayAnchorMask(ImportedMapData data, float x, float z)
+        static float GameplayAnchorMask(ImportedMapData data, float x, float z) => AnchorMask(data, x, z, AnchorClearRadius, AnchorBlendRadius);
+        static float AnchorMask(ImportedMapData data, float x, float z, float clear, float blend)
         {
             float nearest = float.PositiveInfinity;
             if (data.cities != null)
@@ -97,7 +150,7 @@ namespace RiskAI
                 }
             if (data.countries != null)
                 foreach (var country in data.countries) nearest = Mathf.Min(nearest, Distance(x, z, country.x, country.z));
-            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(AnchorClearRadius, AnchorBlendRadius, nearest));
+            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(clear, blend, nearest));
         }
 
         static bool IsInland(ImportedMapData data, int x, int z)

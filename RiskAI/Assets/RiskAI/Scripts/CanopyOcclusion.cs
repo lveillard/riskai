@@ -26,13 +26,17 @@ namespace RiskAI
             building=true;
             // Once after terrain construction, including imported tree scales/rotations.
             foreach (var renderer in terrain.GetComponentsInChildren<MeshRenderer>())
-                if (renderer.name == "Layered evergreen boughs" || renderer.name == "Painted foliage crown")
-                    Add(renderer.bounds);
+                if (renderer.name == BorderCragName) Add(renderer.bounds, false);
+                else if (renderer.name == "Layered evergreen boughs" || renderer.name == "Painted foliage crown")
+                    Add(renderer.bounds, renderer.transform.parent.name != BorderTreeName);
             building=false;
             MovementRevision++;
         }
 
-        public void Add(Bounds bounds)
+        /// <summary>Country border dressing hides units like any crown, but never slows a march: borders are presentation.</summary>
+        public const string BorderTreeName = "Border tree", BorderCragName = "Border crag";
+
+        public void Add(Bounds bounds, bool slowsMovement = true)
         {
             highestCanopy = Mathf.Max(highestCanopy, bounds.max.y);
             for (int x = Cell(bounds.min.x); x <= Cell(bounds.max.x); x++)
@@ -42,7 +46,7 @@ namespace RiskAI
                     if (!cells.TryGetValue(key, out var bucket)) cells.Add(key, bucket = new List<Bounds>(8));
                     bucket.Add(bounds);
                 }
-            AddMovement(bounds);
+            if (slowsMovement) AddMovement(bounds);
             if(!building)MovementRevision++;
         }
 

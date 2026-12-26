@@ -28,6 +28,17 @@ half4 RiskGroundColor(float2 world)
  float2 texel=(RiskClampPlayable(world)-_RiskGroundGrid.xy)/_RiskGroundSize.z;
  return SAMPLE_TEXTURE2D_LOD(_RiskGroundColor,sampler_RiskGroundColor,(texel+.5)*_RiskGroundSize.xy,RiskSkirtLod(world));
 }
+// Country borders (TerritoryAtlas.Borders): metres to the nearest border and to the nearest
+// river border, and the country's ground tone (0..3). x < 0 on maps without painted borders.
+TEXTURE2D(_RiskBorderField); SAMPLER(sampler_RiskBorderField);
+float4 _RiskBorderGrid;  // origin.xy, 1/size
+float _RiskBorderRange;  // metres a full byte spans, 0 = no borders
+float3 RiskBorderData(float2 world)
+{
+ if(_RiskBorderRange<=0)return float3(-1,0,0);
+ float4 field=SAMPLE_TEXTURE2D_LOD(_RiskBorderField,sampler_RiskBorderField,saturate((world-_RiskBorderGrid.xy)*_RiskBorderGrid.zw),0);
+ return float3(field.r*_RiskBorderRange,field.a*_RiskBorderRange,field.b*3);
+}
 half RiskHorizonFade(float2 world)
 {
  float2 lo=_RiskHorizonBounds.xy,hi=_RiskHorizonBounds.zw;
