@@ -1,9 +1,9 @@
-# Riesgus · v0.35.0
+# Riesgus · v0.36.0
 
-Juega en **[riesgus.com](https://riesgus.com)**, publicado como Riesgus v0.35.0
-(`20261225T075637Z-v0350-8d4cdf7`). Unity 6.7 LTS, mapas sin líneas ni cuadrícula y mejores modelos.
-Pasan 331 pruebas EditMode y 330 PlayMode; los 10 archivos públicos coinciden con sus hashes
-([validación v0.35](docs/VALIDATION-RIESGUS-v0.35.md)).
+Juega en **[riesgus.com](https://riesgus.com)**, publicado como Riesgus v0.36.0
+(`20261226T022130Z-v0360-70c72ea`). Menús nuevos antes y durante la partida, y terreno más rico.
+Pasan 333 pruebas EditMode y 334 PlayMode; los 10 archivos públicos coinciden con sus hashes
+([validación v0.36](docs/VALIDATION-RIESGUS-v0.36.md)).
 Sigue pendiente la prueba con touchpad y móvil físicos.
 [Validación v0.30](docs/VALIDATION-RIESGUS-v0.30.md) · [Mediciones de rendimiento](docs/audits/PERFORMANCE-PARETO-v0.28.md).
 

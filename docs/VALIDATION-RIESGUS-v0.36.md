@@ -1,6 +1,7 @@
 # Validación Riesgus v0.36.0
 
-**Sin publicar.** Producción sigue en `20261225T075637Z-v0350-8d4cdf7` (v0.35.0).
+Publicado en https://riesgus.com como `20261226T022130Z-v0360-70c72ea`, desde la PR #22 (`70c72ea`).
+Release anterior, disponible para volver atrás: `20261225T075637Z-v0350-8d4cdf7`.
 
 ## Pruebas
 
@@ -60,5 +61,12 @@ solo pasa en parte a roca, y las normales de la orilla suponen celdas regulares.
 
 - Menús a 1600×900, 412×860 y 860×412: sin excepciones; la pantalla de victoria ya no parte el título.
 - Terreno de los cuatro mapas con `RiskArtReview`.
+
+## Producción
+
+- 10/10 archivos verificados en el servidor y 10/10 públicos iguales a su SHA-256.
+- Arranque de Europa a 1600×900 y de Las Marcas a 390×844 sin errores de página ni consola.
+- `check_web_zoom.py` pasa contra producción.
+- Herramientas Python: 30 (1 omitida).
 
 Sin probar: touchpad y móvil físicos, y Safari real.
