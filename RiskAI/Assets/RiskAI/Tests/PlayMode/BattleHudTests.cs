@@ -127,6 +127,48 @@ namespace RiskAI.Tests
             battle.TogglePause();
         }
 
+        [UnityTest]
+        public IEnumerator MenuForgetsItsPageAndQuestionHoweverItCloses()
+        {
+            var controller=Object.FindFirstObjectByType<RtsController>();
+            VisualElement Root()=>hud.GetComponent<UIDocument>().rootVisualElement;
+            // Already paused, so the menu does not own the pause.
+            if(!battle.Paused)battle.TogglePause();
+            controller.HelpVisible=true;yield return null;yield return null;
+            Submit(Root().Q<Button>("HUD menu new match"));yield return null;
+            Assert.That(Root().Q("HUD exit confirmation"),Is.Not.Null);
+            controller.HelpVisible=false;yield return null;yield return null;
+            controller.HelpVisible=true;yield return null;yield return null;
+            Assert.That(Root().Q("HUD exit confirmation"),Is.Null,"A reopened menu must not greet with the exit question.");
+            Submit(Root().Q<Button>("HUD modal back"));yield return null;yield return null;
+            Assert.That(battle.Paused,Is.False,"Keep playing must resume: compact headers have no pause button.");
+            hud.ShowIncome();yield return null;
+            Assert.That(battle.Paused,Is.False,"The income page does not hold the battle.");
+            controller.HelpVisible=false;yield return null;yield return null;
+            controller.HelpVisible=true;yield return null;yield return null;
+            Assert.That(Root().Q("HUD menu tabs"),Is.Not.Null,"F1 must open the menu, not the last detail page.");
+            Assert.That(battle.Paused,Is.True);
+            controller.HelpVisible=false;yield return null;yield return null;
+            Assert.That(battle.Paused,Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator ResumingBehindTheMenuUpdatesItAndKeepsLaterPauses()
+        {
+            var controller=Object.FindFirstObjectByType<RtsController>();
+            if(battle.Paused)battle.TogglePause();
+            controller.HelpVisible=true;yield return null;yield return null;
+            var title=hud.GetComponent<UIDocument>().rootVisualElement.Q<Label>("HUD modal title");
+            Assert.That(title.text,Is.EqualTo("MATCH PAUSED"));
+            battle.TogglePause();yield return new WaitForSecondsRealtime(.25f);
+            Assert.That(battle.Paused,Is.False,"The menu must not pause again what the player resumed.");
+            Assert.That(title.text,Is.EqualTo("MENU"));
+            battle.TogglePause();yield return null;
+            controller.HelpVisible=false;yield return null;yield return null;
+            Assert.That(battle.Paused,Is.True,"A pause chosen behind the menu must survive it.");
+            battle.TogglePause();
+        }
+
         static void Submit(Button button)
         {
             Assert.That(button,Is.Not.Null);

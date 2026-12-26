@@ -8,7 +8,6 @@ namespace RiskAI
     public static class ShoreAccess
     {
         public const float SandThreshold=.55f;
-        public const float VisualDepthRange=2f;
         static Color32[] surface;
         static ImportedMapData surfaceMap;
         static ScenarioMap surfaceScenario=(ScenarioMap)(-1);
@@ -26,7 +25,6 @@ namespace RiskAI
             Shader.SetGlobalVector("_RiskCoastGrid",new Vector4(surfaceX,surfaceZ,1/surfaceStep,0));
             Shader.SetGlobalVector("_RiskCoastSize",new Vector4(surfaceWidth,surfaceHeight,1f/surfaceWidth,1f/surfaceHeight));
             Shader.SetGlobalFloat("_RiskSandThreshold",SandThreshold);
-            Shader.SetGlobalFloat("_RiskCoastDepthRange",VisualDepthRange);
             // Beyond the playable rectangle, art extrudes the edge coast (zero disables).
             Shader.SetGlobalVector("_RiskPlayableBounds",MapLayout.IsImported?ImportedMapSkirt.Bounds(MapLayout.Imported):Vector4.zero);
         }
@@ -63,11 +61,7 @@ namespace RiskAI
                     // bank. Give that shared water the same shallow optical cue.
                     band=land&&water||data.IsSharedSurface(wx,wz)?1:0;
                 }
-                // The spare alpha channel describes appearance, not walkability.
-                // Dry source tiles stay dry even if their encoded water level is higher.
-                float submerged=data!=null&&!data.IsLand(wx,wz)?
-                    Mathf.Clamp01((data.WaterAt(wx,wz)-data.HeightAt(wx,wz))/VisualDepthRange):0;
-                surface[z*surfaceWidth+x]=(Color32)new Color(weights.x,weights.y,band,submerged);
+                surface[z*surfaceWidth+x]=(Color32)new Color(weights.x,weights.y,band,0);
             }
             if(data!=null)RefineImportedSurface(data);
         }
@@ -75,20 +69,17 @@ namespace RiskAI
         /// Imported sand comes from per-vertex source tiles (Vcbp or not), so its 0.55 contour
         /// followed the 2.56 m W3E cells as straight segments and chunky corners. The field is
         /// resampled at twice the resolution: rock bilinearly (the values the GPU interpolated
-        /// anyway), band and depth from their blurred cells, sand from a blurred tile indicator
+        /// anyway), band from its blurred cells, sand from a blurred tile indicator
         /// with warped noise at the boundary. The shader and the landing rule keep reading the same texels.
         /// </summary>
         const int ImportedRefine=2;
         static void RefineImportedSurface(ImportedMapData data)
         {
             int w=surfaceWidth,h=surfaceHeight;var coarse=surface;
-            var sand=new float[w*h];
-            for(int i=0;i<sand.Length;i++)sand[i]=coarse[i].r/255f;
-            sand=Blur(sand,w,h,.85f);
-            // Band and depth are appearance only: per-cell values drew square banks and shelves.
-            var band=new float[w*h];var depth=new float[w*h];
-            for(int i=0;i<band.Length;i++){band[i]=coarse[i].b/255f;depth[i]=coarse[i].a/255f;}
-            band=Blur(band,w,h,.75f);depth=Blur(depth,w,h,.6f);
+            var sand=new float[w*h];var band=new float[w*h];var scratch=new float[w*h];
+            for(int i=0;i<sand.Length;i++){sand[i]=coarse[i].r/255f;band[i]=coarse[i].b/255f;}
+            // The band is appearance only: per-cell values drew square banks and shelves.
+            Blur(sand,scratch,w,h,.85f);Blur(band,scratch,w,h,.75f);
             int fw=(w-1)*ImportedRefine+1,fh=(h-1)*ImportedRefine+1;float step=surfaceStep/ImportedRefine;
             var fine=new Color32[fw*fh];
             for(int z=0;z<fh;z++)for(int x=0;x<fw;x++)
@@ -110,20 +101,18 @@ namespace RiskAI
 
                 c.r=value;c.g*=1-value;
                 c.b=Mathf.Lerp(Mathf.Lerp(band[j],band[j+1],su),Mathf.Lerp(band[j+w],band[j+w+1],su),sv);
-                c.a=Mathf.Lerp(Mathf.Lerp(depth[k],depth[k+1],u),Mathf.Lerp(depth[k+w],depth[k+w+1],u),v);
                 fine[z*fw+x]=(Color32)c;
             }
             surface=fine;surfaceWidth=fw;surfaceHeight=fh;surfaceStep=step;
         }
-        static float[] Blur(float[] source,int w,int h,float sigma)
+        /// <summary>Separable blur in place; one scratch array serves every field.</summary>
+        static void Blur(float[] field,float[] scratch,int w,int h,float sigma)
         {
             int radius=Mathf.CeilToInt(sigma*2.5f);var kernel=new float[radius*2+1];float sum=0;
             for(int i=-radius;i<=radius;i++){kernel[i+radius]=Mathf.Exp(-.5f*i*i/(sigma*sigma));sum+=kernel[i+radius];}
             for(int i=0;i<kernel.Length;i++)kernel[i]/=sum;
-            var temp=new float[source.Length];var result=new float[source.Length];
-            for(int z=0;z<h;z++)for(int x=0;x<w;x++){float acc=0;for(int k=-radius;k<=radius;k++)acc+=kernel[k+radius]*source[z*w+Mathf.Clamp(x+k,0,w-1)];temp[z*w+x]=acc;}
-            for(int z=0;z<h;z++)for(int x=0;x<w;x++){float acc=0;for(int k=-radius;k<=radius;k++)acc+=kernel[k+radius]*temp[Mathf.Clamp(z+k,0,h-1)*w+x];result[z*w+x]=acc;}
-            return result;
+            for(int z=0;z<h;z++)for(int x=0;x<w;x++){float acc=0;for(int k=-radius;k<=radius;k++)acc+=kernel[k+radius]*field[z*w+Mathf.Clamp(x+k,0,w-1)];scratch[z*w+x]=acc;}
+            for(int z=0;z<h;z++)for(int x=0;x<w;x++){float acc=0;for(int k=-radius;k<=radius;k++)acc+=kernel[k+radius]*scratch[Mathf.Clamp(z+k,0,h-1)*w+x];field[z*w+x]=acc;}
         }
         static Color SampleSurface(float x,float z)
         {
@@ -135,14 +124,6 @@ namespace RiskAI
             return Color.Lerp(Color.Lerp(surface[k],surface[k+1],gx-ix),Color.Lerp(surface[k+surfaceWidth],surface[k+surfaceWidth+1],gx-ix),gz-iz);
         }
         public static float ShoreBandWeight(float x,float z)=>SampleSurface(x,z).b;
-        /// <summary>Band, sand and rock of one imported W3E sample (the field shares the W3E lattice).</summary>
-        public static Vector3 ImportedSampleWeights(int index)
-        {
-            EnsureSurface();
-            var data=MapLayout.Imported;int x=index%data.width,z=index/data.width;
-            Color value=surface[z*ImportedRefine*surfaceWidth+x*ImportedRefine];
-            return new Vector3(value.b,value.r,value.g);
-        }
         public static bool IsSandySurface(float x,float z)=>SurfaceWeights(x,z).x>=SandThreshold;
 
         static ScenarioMap cachedScenario=(ScenarioMap)(-1);

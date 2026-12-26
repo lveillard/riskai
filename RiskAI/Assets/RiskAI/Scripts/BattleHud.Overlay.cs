@@ -150,7 +150,7 @@ namespace RiskAI
         public void ShowPlayers()
         {
             controller.CancelCursor();
-            if (controller.HelpVisible) { controller.HelpVisible = false; menuTab = 0; }
+            if (controller.HelpVisible) controller.HelpVisible = false;
             rankingShown = true;
             BuildRetainedUi(false);
         }

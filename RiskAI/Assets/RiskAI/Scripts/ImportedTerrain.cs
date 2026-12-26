@@ -34,12 +34,12 @@ namespace RiskAI
         static void CreateChunk(Transform root,GeneratedResourceOwner resources,ImportedMapData data,int sx,int sz,int nx,int nz,Material ground,ShorelineBuffers buffers)
         {
             var vertices=new Vector3[(nx+1)*(nz+1)];var normals=new Vector3[vertices.Length];var colors=new Color[vertices.Length];
-            // All three meshes share the bounded coastal vertex deformation;
+            // The coarse meshes share the bounded coastal vertex deformation;
             // ImportedMapData resolves these same triangles for CPU queries.
-            var shoreBand=new Vector3[vertices.Length];
             var triangles=new List<int>(nx*nz*6);var walkable=new List<int>(nx*nz*6);
             // Outside the W3I playable rectangle the visual mesh extrudes the edge
-            // terrain. Collision triangles only exist inside it, where both agree.
+            // terrain. Collision triangles only exist inside it, where both agree
+            // except on the coast, drawn by the finer shoreline mesh.
             var visual=ImportedMapSkirt.For(data);var shoreline=ImportedShoreline.For(data);bool coast=false;
             for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++)
             {
@@ -49,8 +49,6 @@ namespace RiskAI
                 normals[index]=TerrainNormal(data,visual,ix,iz);
                 colors[index]=GroundTint(visual.tile[source],wx,wz);
                 colors[index].a=ImportedLandscapeAugment.Enabled&&!ImportedMapSkirt.Outside(data,wx,wz)?ImportedLandscapeAugment.RockSnowWeightAt(data,wx,wz):0;
-                var weights=ShoreAccess.SurfaceWeights(wx,wz);
-                shoreBand[index]=new Vector3(ShoreAccess.ShoreBandWeight(wx,wz),weights.x,weights.y);
                 if(x==nx||z==nz)continue;
                 int b=index+nx+1;
                 // A water fragment must not alternate between a real bed and an
@@ -63,7 +61,7 @@ namespace RiskAI
                 if(data.HasSourcePathing?data.TerrainCellUsesCoarseNavigation(ix,iz):data.IsLand(center.x,center.y)&&data.InPlayable(center.x,center.y))
                     AddQuad(walkable,index,b,index+1,b+1);
             }
-            var mesh=resources.Track(new Mesh{name="Imported land chunk",vertices=vertices,normals=normals,colors=colors});mesh.SetUVs(1,shoreBand);mesh.SetTriangles(triangles,0);mesh.RecalculateBounds();
+            var mesh=resources.Track(new Mesh{name="Imported land chunk",vertices=vertices,normals=normals,colors=colors});mesh.SetTriangles(triangles,0);mesh.RecalculateBounds();
             var go=new GameObject("Terrain "+sx+","+sz);go.layer=MapLayout.TerrainLayer;go.transform.SetParent(root,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=ground;
             if(walkable.Count>0){var collision=resources.Track(new Mesh{name="Imported navigation chunk"});collision.vertices=vertices;collision.SetTriangles(walkable,0);collision.RecalculateBounds();go.AddComponent<MeshCollider>().sharedMesh=collision;}
@@ -77,18 +75,18 @@ namespace RiskAI
         sealed class ShorelineBuffers
         {
             public readonly float[] Heights;public readonly int[] Index;
-            public readonly List<Vector3> Vertices,Normals,Band;public readonly List<Color32> Colors;public readonly List<int> Triangles;
+            public readonly List<Vector3> Vertices,Normals;public readonly List<Color32> Colors;public readonly List<int> Triangles;
             public ShorelineBuffers(int chunk)
             {
                 int side=chunk*ImportedShoreline.Refine+1,count=side*side;
                 Heights=new float[(side+2)*(side+2)];Index=new int[count];
-                Vertices=new List<Vector3>(count);Normals=new List<Vector3>(count);Band=new List<Vector3>(count);Colors=new List<Color32>(count);
+                Vertices=new List<Vector3>(count);Normals=new List<Vector3>(count);Colors=new List<Color32>(count);
                 Triangles=new List<int>((side-1)*(side-1)*6);
             }
             public void Reset()
             {
                 System.Array.Fill(Heights,float.NaN);System.Array.Fill(Index,-1);
-                Vertices.Clear();Normals.Clear();Band.Clear();Colors.Clear();Triangles.Clear();
+                Vertices.Clear();Normals.Clear();Colors.Clear();Triangles.Clear();
             }
         }
 
@@ -97,7 +95,7 @@ namespace RiskAI
             int sx,int sz,int nx,int nz,Vector3[] coarseNormals,Color[] coarseColors,Material ground,ShorelineBuffers buffers)
         {
             const int refine=ImportedShoreline.Refine;const float unit=1f/refine;
-            int w=nx*refine+1,h=nz*refine+1,padded=w+2;
+            int w=nx*refine+1,padded=w+2;
             buffers.Reset();var heights=buffers.Heights;var index=buffers.Index;
             float HeightAt(int x,int z)
             {
@@ -106,7 +104,7 @@ namespace RiskAI
                     Mathf.Clamp(sx+x*unit,0,data.width-1),Mathf.Clamp(sz+z*unit,0,data.height-1));
                 return heights[k];
             }
-            var vertices=buffers.Vertices;var normals=buffers.Normals;var colors=buffers.Colors;var band=buffers.Band;var triangles=buffers.Triangles;
+            var vertices=buffers.Vertices;var normals=buffers.Normals;var colors=buffers.Colors;var triangles=buffers.Triangles;
             int Vertex(int x,int z)
             {
                 int k=z*w+x;if(index[k]>=0)return index[k];
@@ -117,8 +115,6 @@ namespace RiskAI
                 var coarse=Vector3.Lerp(Vector3.Lerp(coarseNormals[c],coarseNormals[c+1],u),Vector3.Lerp(coarseNormals[c+nx+1],coarseNormals[c+nx+2],u),v);
                 normals.Add(Vector3.Lerp(fine,coarse,shoreline.Frozen(gx,gz)).normalized);
                 colors.Add(Color.Lerp(Color.Lerp(coarseColors[c],coarseColors[c+1],u),Color.Lerp(coarseColors[c+nx+1],coarseColors[c+nx+2],u),v));
-                var weights=ShoreAccess.SurfaceWeights(point.x,point.y);
-                band.Add(new Vector3(ShoreAccess.ShoreBandWeight(point.x,point.y),weights.x,weights.y));
                 return index[k]=vertices.Count-1;
             }
             for(int z=0;z<nz;z++)for(int x=0;x<nx;x++)
@@ -132,7 +128,7 @@ namespace RiskAI
             }
             if(triangles.Count==0)return;
             var mesh=resources.Track(new Mesh{name=ShorelineMeshName});
-            mesh.SetVertices(vertices);mesh.SetNormals(normals);mesh.SetColors(colors);mesh.SetUVs(1,band);mesh.SetTriangles(triangles,0);mesh.RecalculateBounds();mesh.UploadMeshData(true);
+            mesh.SetVertices(vertices);mesh.SetNormals(normals);mesh.SetColors(colors);mesh.SetTriangles(triangles,0);mesh.RecalculateBounds();mesh.UploadMeshData(true);
             var go=new GameObject("Shoreline");go.layer=MapLayout.TerrainLayer;go.transform.SetParent(parent,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=ground;
         }
@@ -169,7 +165,7 @@ namespace RiskAI
         {
             int nx=x1-x0,nz=z1-z0;float step=data.cellSize;
             var vertices=new Vector3[(nx+1)*(nz+1)];var normals=new Vector3[vertices.Length];var colors=new Color[vertices.Length];
-            var shoreBand=new Vector3[vertices.Length];var surface=new Vector3[vertices.Length];var depth=new Color[vertices.Length];
+            var surface=new Vector3[vertices.Length];var depth=new Color[vertices.Length];
             var land=new bool[vertices.Length];var bed=new bool[vertices.Length];
             for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++)
             {
@@ -182,7 +178,6 @@ namespace RiskAI
                     ImportedMapSkirt.Extrude(data,gx,gz-1).height-ImportedMapSkirt.Extrude(data,gx,gz+1).height).normalized;
                 // Augmented ridges are inland; the ring never carries rock/snow ridge weight.
                 colors[index]=GroundTint(data.tileSamples[s],wx,wz);colors[index].a=0;
-                shoreBand[index]=ShoreAccess.ImportedSampleWeights(s);
                 land[index]=e.land;bed[index]=land[index]||w-h<=VisibleBedDepth;
                 surface[index]=new Vector3(wx,w,wz);depth[index]=new Color(1,1,1,Mathf.Clamp01((w-h)/3f));
             }
@@ -198,7 +193,7 @@ namespace RiskAI
             if(groundTriangles.Count>0)
             {
                 var mesh=resources.Track(new Mesh{name="Imported horizon ground",vertices=vertices,normals=normals,colors=colors});
-                mesh.SetUVs(1,shoreBand);mesh.SetTriangles(groundTriangles,0);mesh.RecalculateBounds();
+                mesh.SetTriangles(groundTriangles,0);mesh.RecalculateBounds();
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;var renderer=go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial=ground;renderer.shadowCastingMode=ShadowCastingMode.Off;
             }
@@ -238,16 +233,16 @@ namespace RiskAI
 
         static void CreateFineGroundNavigation(Transform root,GeneratedResourceOwner resources,ImportedMapData data,Material ground)
         {
-            var vertices=new List<Vector3>();var normals=new List<Vector3>();var colors=new List<Color>();var shoreBand=new List<Vector3>();
+            var vertices=new List<Vector3>();var normals=new List<Vector3>();var colors=new List<Color>();
             var collisionTriangles=new List<int>();var visualTriangles=new List<int>();int cells=0;
             for(int z=0;z<data.pathingHeight;z++)for(int x=0;x<data.pathingWidth;x++)
             {
                 if(!data.PathingCellNeedsFineGround(x,z))continue;
                 int first=vertices.Count;
-                AddShallowVertex(data,x,z,vertices,normals,colors,shoreBand);
-                AddShallowVertex(data,x,z+1,vertices,normals,colors,shoreBand);
-                AddShallowVertex(data,x+1,z,vertices,normals,colors,shoreBand);
-                AddShallowVertex(data,x+1,z+1,vertices,normals,colors,shoreBand);
+                AddShallowVertex(data,x,z,vertices,normals,colors);
+                AddShallowVertex(data,x,z+1,vertices,normals,colors);
+                AddShallowVertex(data,x+1,z,vertices,normals,colors);
+                AddShallowVertex(data,x+1,z+1,vertices,normals,colors);
                 AddQuad(collisionTriangles,first,first+1,first+2,first+3);
                 var center=data.PathingCellCenter(x,z);
                 if(data.IsSharedPathingCell(x,z)&&!HasVisualGroundAt(data,center.x,center.y))
@@ -262,12 +257,12 @@ namespace RiskAI
             shallow.AddComponent<MeshCollider>().sharedMesh=collision;
             if(visualTriangles.Count==0)return;
             var visible=resources.Track(new Mesh{name="Imported shared shallow ground",indexFormat=IndexFormat.UInt32,vertices=values,normals=normals.ToArray(),colors=colors.ToArray()});
-            visible.SetUVs(1,shoreBand);visible.SetTriangles(visualTriangles,0);visible.RecalculateBounds();
+            visible.SetTriangles(visualTriangles,0);visible.RecalculateBounds();
             shallow.AddComponent<MeshFilter>().sharedMesh=visible;
             var renderer=shallow.AddComponent<MeshRenderer>();renderer.sharedMaterial=ground;renderer.shadowCastingMode=ShadowCastingMode.Off;
         }
 
-        static void AddShallowVertex(ImportedMapData data,int pathX,int pathZ,List<Vector3> vertices,List<Vector3> normals,List<Color> colors,List<Vector3> shoreBand)
+        static void AddShallowVertex(ImportedMapData data,int pathX,int pathZ,List<Vector3> vertices,List<Vector3> normals,List<Color> colors)
         {
             Vector2 point=data.PathingVertex(pathX,pathZ);float step=data.pathingCellSize;
             float left=data.HeightAt(point.x-step,point.y),right=data.HeightAt(point.x+step,point.y);
@@ -275,8 +270,6 @@ namespace RiskAI
             vertices.Add(new Vector3(point.x,data.HeightAt(point.x,point.y),point.y));
             normals.Add(new Vector3(left-right,2*step,back-forward).normalized);
             colors.Add(GroundTint(data.TileAt(point.x,point.y),point.x,point.y));
-            var coast=ShoreAccess.SurfaceWeights(point.x,point.y);
-            shoreBand.Add(new Vector3(ShoreAccess.ShoreBandWeight(point.x,point.y),coast.x,coast.y));
         }
         static void AddQuad(List<int> target,int a,int b,int c,int d){target.Add(a);target.Add(b);target.Add(c);target.Add(c);target.Add(b);target.Add(d);}
         public static bool HasVisualGroundCell(ImportedMapData data,int x,int z)

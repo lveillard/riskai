@@ -192,7 +192,9 @@ namespace RiskAI
             for (int i = random.Next(3, 7); i > 0; i--)
             {
                 float fx = x + (Next(random) - .5f) * 1.7f, fz = z + (Next(random) - .5f) * 1.7f, size = Mathf.Lerp(.07f, .12f, Next(random));
-                var head = new Vector3(fx, MapLayout.Height(fx, fz) + Mathf.Lerp(.16f, .34f, Next(random)), fz);
+                var head = new Vector3(fx, ImportedShoreline.DrawnHeight(fx, fz) + Mathf.Lerp(.16f, .34f, Next(random)), fz);
+                // The tuft was checked at its centre; its flowers spread past it, onto a beach or water.
+                if (!SuitableGround(fx, fz) || ShoreAccess.IsSandySurface(fx, fz)) continue;
                 int index = mesh.Vertices.Count;
                 mesh.Vertices.Add(head + new Vector3(-size, 0, 0)); mesh.Vertices.Add(head + new Vector3(0, .03f, size));
                 mesh.Vertices.Add(head + new Vector3(size, 0, 0)); mesh.Vertices.Add(head + new Vector3(0, -.03f, -size));
@@ -205,7 +207,7 @@ namespace RiskAI
         {
             Vector3 side = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * (width * .5f);
             Vector3 forward = new Vector3(-side.z, 0, side.x).normalized * lean;
-            float y = MapLayout.Height(x, z) + .018f;
+            float y = ImportedShoreline.DrawnHeight(x, z) + .018f;
             Vector3 basePoint = new Vector3(x, y, z);
             Vector3 tip = basePoint + Vector3.up * height + forward;
             int index = mesh.Vertices.Count;

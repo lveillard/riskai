@@ -29,6 +29,7 @@ namespace RiskAI
         VisualElement loadingFill;
         TextField seedField;
         bool lastCompact, lastPortrait, lastShort;
+        float lastHeight;
         /// <summary>Phone on its side: no height for a header and a footer around the content.</summary>
         static bool IsShort => UiViewport.LogicalHeight < 520;
         ScenarioMap lastPressedMap;
@@ -55,8 +56,9 @@ namespace RiskAI
         void Update()
         {
             // A mobile keyboard changes available height, but must not recreate the focused seed field.
-            if (lastCompact != UiViewport.IsCompact || !SeedFocused && (lastPortrait != UiViewport.IsPortrait || lastShort != IsShort)) Rebuild();
-            if (loading || SeedFocused) return;
+            if (SeedFocused) return;
+            if (lastCompact != UiViewport.IsCompact || lastPortrait != UiViewport.IsPortrait || lastShort != IsShort || !lastCompact && Mathf.Abs(lastHeight - UiViewport.LogicalHeight) > 1) Rebuild();
+            if (loading) return;
             var keys = Keyboard.current; if (keys == null) return;
             if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) StartBattle();
             else if (keys.rightArrowKey.wasPressedThisFrame) StepMap(1);
@@ -150,7 +152,7 @@ namespace RiskAI
             if (!ui) return;
             float offset = scroll != null ? scroll.scrollOffset.y : 0;
             scroll = null; loadingFill = null; seedField = null;
-            lastCompact = UiViewport.IsCompact; lastPortrait = UiViewport.IsPortrait; lastShort = IsShort;
+            lastCompact = UiViewport.IsCompact; lastPortrait = UiViewport.IsPortrait; lastShort = IsShort; lastHeight = UiViewport.LogicalHeight;
             content = new VisualElement { name = "Front end content" };
             content.style.flexGrow = 1; content.style.backgroundColor = RtsUiStyle.Slate;
             if (loading) BuildLoading(content); else BuildSetup(content);
@@ -189,6 +191,8 @@ namespace RiskAI
             shell.style.width = Length.Percent(100); shell.style.maxWidth = 1440; shell.style.alignSelf = Align.Center;
             shell.style.flexGrow = 1; shell.style.flexShrink = 1; shell.style.minHeight = 0;
             shell.Add(BuildHeader(shortScreen));
+            // The short header carries the start action, so its error goes right below it.
+            if (shortScreen) AddValidation(shell);
 
             scroll = new ScrollView(ScrollViewMode.Vertical) { name = "Front end scroll" };
             RtsUiStyle.ConfigureScroll(scroll); scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -217,7 +221,7 @@ namespace RiskAI
             var header = new VisualElement { name = "Front end header" }; RtsUiStyle.Row(header);
             header.style.flexShrink = 0; header.style.paddingBottom = shortScreen ? 6 : compact ? 8 : 14; header.style.marginBottom = shortScreen ? 8 : compact ? 10 : 18;
             header.style.borderBottomWidth = 1; header.style.borderBottomColor = RtsUiStyle.Bronze;
-            if (!compact) { var seal = new RtsHeraldicSeal(2, RtsUiStyle.Gold); seal.style.width = 48; seal.style.height = 54; seal.style.marginRight = 14; header.Add(seal); }
+            if (!compact) { var seal = new RtsHeraldicSeal(RtsUiStyle.Gold); seal.style.width = 48; seal.style.height = 54; seal.style.marginRight = 14; header.Add(seal); }
             var words = new VisualElement(); words.style.flexGrow = 1; words.style.flexShrink = 1; words.style.minWidth = 0;
             var eyebrow = RtsUiStyle.Label("SALA DE GUERRA · CONFIGURA TU CAMPAÑA", "Campaign setup eyebrow", compact ? 10 : 12);
             eyebrow.style.color = RtsUiStyle.Bronze; eyebrow.style.letterSpacing = 1.2f; MenuUi.Margin(eyebrow, 0); MenuUi.Padding(eyebrow, 0, 0);
@@ -355,16 +359,19 @@ namespace RiskAI
         {
             bool compact = UiViewport.IsCompact;
             var footer = new VisualElement { name = "Front end footer" }; footer.style.flexShrink = 0; footer.style.marginTop = compact ? 8 : 16;
-            if (!string.IsNullOrEmpty(validation))
-            {
-                var error = MenuUi.Paragraph(validation, 13, new Color(1f, .55f, .42f)); error.name = "Setup error"; error.style.marginBottom = 6; footer.Add(error);
-            }
+            AddValidation(footer);
             var start = MenuUi.Primary("COMENZAR LA CONQUISTA", StartBattle, "Start battle"); if (!compact) { start.style.minHeight = 64; start.style.fontSize = 19; }
             footer.Add(start);
             if (compact) return footer;
             var goal = MenuUi.Paragraph("Conquista el 60 % de las ciudades para ganar. Un país completo da +1 de oro por ciudad y refuerzos.", 13);
             goal.style.marginTop = 12; goal.style.unityTextAlign = TextAnchor.MiddleCenter; footer.Add(goal);
             return footer;
+        }
+
+        void AddValidation(VisualElement parent)
+        {
+            if (string.IsNullOrEmpty(validation)) return;
+            var error = MenuUi.Paragraph(validation, 13, new Color(1f, .55f, .42f)); error.name = "Setup error"; error.style.marginBottom = 6; parent.Add(error);
         }
 
         static readonly BattleSession.AiDifficulty[] Difficulties = { BattleSession.AiDifficulty.Relaxed, BattleSession.AiDifficulty.Standard, BattleSession.AiDifficulty.Hard };

@@ -19,9 +19,9 @@ Shader "RiskAI/ImportedGround"
    #include "BiomeField.hlsl"
    TEXTURE2D(_Atlas); SAMPLER(sampler_Atlas);TEXTURE2D(_Cliffs);SAMPLER(sampler_Cliffs);
    TEXTURE2D(_Biomes);SAMPLER(sampler_Biomes);
-   struct A {float4 p:POSITION;float3 n:NORMAL;half4 color:COLOR;float3 shore:TEXCOORD1;};
-   struct V {float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;half fog:TEXCOORD2;half3 shore:TEXCOORD3;half4 color:COLOR;};
-   V Vert(A a){V o;VertexPositionInputs p=GetVertexPositionInputs(a.p.xyz);o.p=p.positionCS;o.w=p.positionWS;o.n=TransformObjectToWorldNormal(a.n);o.fog=ComputeFogFactor(o.p.z);o.shore=a.shore;o.color=a.color;return o;}
+   struct A {float4 p:POSITION;float3 n:NORMAL;half4 color:COLOR;};
+   struct V {float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;half fog:TEXCOORD2;half4 color:COLOR;};
+   V Vert(A a){V o;VertexPositionInputs p=GetVertexPositionInputs(a.p.xyz);o.p=p.positionCS;o.w=p.positionWS;o.n=TransformObjectToWorldNormal(a.n);o.fog=ComputeFogFactor(o.p.z);o.color=a.color;return o;}
    float _RiskWaterLevel;
    // Linear averages of the atlas tiles used below (measured from the PNGs).
    static const half3 RiskAverageGrass=half3(.0508,.0838,.0058),RiskAverageDry=half3(.1695,.1281,.0437);
@@ -31,9 +31,6 @@ Shader "RiskAI/ImportedGround"
    half3 Ground(float2 uv,float2 tile,float2 dx,float2 dy){return SAMPLE_TEXTURE2D_GRAD(_Atlas,sampler_Atlas,frac(uv)*.46+tile+.02,dx*.46,dy*.46).rgb;}
    half3 Grass(half3 tile){return tile*half3(1.36,1.66,1.15)+half3(.004,.004,.008);}
    half3 Dirt(half3 tile){return tile*half3(.64,.98,2.5);}
-   // Painted tilesets meet along ragged edges: the brighter strokes of the upper layer
-   // reach further than its gaps, instead of cross-fading into a blur.
-   half Ragged(half weight,half detail,half softness){return smoothstep(.5-softness,.5+softness,weight+(detail-.5)*.62*saturate(4*weight*(1-weight)));}
    half3 BiomeLand(half3 green,half3 dryGrass,half3 pale,half3 sandTile,half3 rock,half arid,half cold,half4 biome,half patch,half biomeNoise,half biomeGrain,half scrubNoise,half rockNoise)
    {
     half3 land=green*lerp(half3(1.06,.98,.84),half3(.84,1.06,.80),biome.b);
@@ -148,8 +145,8 @@ Shader "RiskAI/ImportedGround"
     // Thin dry grass between turf and sand.
     color=lerp(color,dryGrass*half3(.86,.82,.55),smoothstep(.10,.42,beach)*(1-beach)*.9);
     color=lerp(color,beachSand,Ragged(beach,1-grassDetail,.14));
-    // Beach material eligibility never paints a steep face as a usable landing.
-    // Physical NavMesh/slope/ocean checks remain authoritative for safe access.
+    // Steep faces turn to rock; on sand only partly, because the drawn bank is steeper than
+    // the ground that decides a landing (NavMesh, slope and ocean checks of ShoreAccess).
     half coastalCliff=coastal*(1-sand*.75)*(1-smoothstep(.70,.86,n.y+(ragged-.5)*.14));
     color=lerp(color,shoreRock*.92,coastalCliff*.85);
     // Damp ground just above the waterline.

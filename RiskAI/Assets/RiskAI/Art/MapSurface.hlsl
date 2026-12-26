@@ -10,8 +10,6 @@ float4 _RiskCoastParams1;
 // Zero bounds (no river uploaded) mean no river anywhere.
 float4 _RiskRiverBounds;
 float4 _RiskRiver[57];
-float4 RiskClassicIsland(int index){return index==0?float4(-47,53,12,8):float4(-8,69,13,9);}
-float4 RiskIslandData(int index){return _RiskExpandedMap>.5?_RiskIslands[index]:RiskClassicIsland(index);}
 float RiskCoast(float x)
 {
  float4 p0=_RiskExpandedMap>.5?_RiskCoastParams0:float4(40,.26,4,3);
@@ -25,12 +23,12 @@ float RiskIsland(float2 b,float4 island,float index)
 }
 float RiskShore(float2 b)
 {
- int count=_RiskExpandedMap>.5?clamp(_RiskIslandCount,0,8):2;
+ int count=clamp(_RiskIslandCount,0,8);
  float shore=b.y-RiskCoast(b.x);
  for(int i=0;i<8;i++)
  {
   if(i>=count)break;
-  shore=min(shore,-RiskIsland(b,RiskIslandData(i),i));
+  shore=min(shore,-RiskIsland(b,_RiskIslands[i],i));
  }
  return shore;
 }

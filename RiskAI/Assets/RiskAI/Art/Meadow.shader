@@ -36,8 +36,6 @@ Shader "RiskAI/Meadow"
    half3 Tile(float2 uv,float2 tile){return SAMPLE_TEXTURE2D_GRAD(_Atlas,sampler_Atlas,frac(uv)*.46+tile+.02,ddx(uv)*.46,ddy(uv)*.46).rgb;}
    half3 Biome(float2 uv,float2 tile){return SAMPLE_TEXTURE2D_GRAD(_Biomes,sampler_Biomes,frac(uv)*.46+tile+.02,ddx(uv)*.46,ddy(uv)*.46).rgb;}
    half3 RockTile(float2 uv,float2 tile){return SAMPLE_TEXTURE2D_GRAD(_Cliffs,sampler_Cliffs,frac(uv)*.46+tile+.02,ddx(uv)*.46,ddy(uv)*.46).rgb;}
-   // Painted layers meet along ragged edges instead of cross-fading into a blur.
-   half Ragged(half weight,half detail,half softness){return smoothstep(.5-softness,.5+softness,weight+(detail-.5)*.62*saturate(4*weight*(1-weight)));}
    half4 Frag(V i):SV_Target
    {
     float2 p=i.w.xz,b=p/max(1,_RiskMapScale);float3 n=normalize(i.n);

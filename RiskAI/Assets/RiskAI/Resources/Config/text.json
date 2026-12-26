@@ -4,10 +4,6 @@
   "en": "RIESGUS"
  },
  {
-  "es": "DOMINIOS",
-  "en": "DOMINIONS"
- },
- {
   "es": "CONQUISTA",
   "en": "CONQUEST"
  },
@@ -144,14 +140,6 @@
   "en": "RESET CAMERA"
  },
  {
-  "es": "OCULTAR MAPA TÁCTICO",
-  "en": "HIDE TACTICAL MAP"
- },
- {
-  "es": "MOSTRAR MAPA TÁCTICO",
-  "en": "SHOW TACTICAL MAP"
- },
- {
   "es": "DESGLOSE DEL ORO",
   "en": "GOLD BREAKDOWN"
  },
@@ -210,18 +198,6 @@
  {
   "es": "maná",
   "en": "mana"
- },
- {
-  "es": "rugido +25%",
-  "en": "roar +25%"
- },
- {
-  "es": "· carga ",
-  "en": "· cargo "
- },
- {
-  "es": " daño · ",
-  "en": " damage · "
  },
  {
   "es": "Preparado",
@@ -548,10 +524,6 @@
   "en": "Hold to show the ranking"
  },
  {
-  "es": "Escribir en el chat",
-  "en": "Type in chat"
- },
- {
   "es": "Cancelar la orden o deseleccionar",
   "en": "Cancel the order or deselect"
  },
@@ -592,10 +564,6 @@
   "en": "Under attack!"
  },
  {
-  "es": "Escribir un mensaje (Intro)",
-  "en": "Write a message (Enter)"
- },
- {
   "es": "Escribe un mensaje…",
   "en": "Type a message…"
  },
@@ -608,56 +576,12 @@
   "en": "Cancel"
  },
  {
-  "es": "SONIDO: SILENCIADO",
-  "en": "SOUND: MUTED"
- },
- {
-  "es": "SONIDO: ACTIVO",
-  "en": "SOUND: ON"
- },
- {
-  "es": "VOLUMEN",
-  "en": "VOLUME"
- },
- {
-  "es": "EFECTOS",
-  "en": "EFFECTS"
- },
- {
-  "es": "TEMBLOR DE CÁMARA: ACTIVO",
-  "en": "CAMERA SHAKE: ON"
- },
- {
-  "es": "TEMBLOR DE CÁMARA: INACTIVO",
-  "en": "CAMERA SHAKE: OFF"
- },
- {
-  "es": "MÚSICA: ACTIVA",
-  "en": "MUSIC: ON"
- },
- {
-  "es": "MÚSICA: DESACTIVADA",
-  "en": "MUSIC: OFF"
- },
- {
-  "es": "MÚSICA −",
-  "en": "MUSIC −"
- },
- {
-  "es": "MÚSICA +",
-  "en": "MUSIC +"
- },
- {
   "es": "Música activada",
   "en": "Music on"
  },
  {
   "es": "Música desactivada",
   "en": "Music off"
- },
- {
-  "es": "Conquista territorial en tiempo real.",
-  "en": "Real-time territorial conquest."
  },
  {
   "es": "Los refuerzos esperan en la hoguera hasta fijar una salida.",
@@ -828,22 +752,6 @@
   "en": "Resume the match to cancel orders."
  },
  {
-  "es": "Este puerto no tiene ciudad.",
-  "en": "This harbor has no city."
- },
- {
-  "es": "Reanuda la partida para construir.",
-  "en": "Resume the match to build."
- },
- {
-  "es": "Este puerto ya tiene una torre.",
-  "en": "This harbor already has a tower."
- },
- {
-  "es": "Ya hay una obra en marcha en este puerto.",
-  "en": "Construction is already underway at this harbor."
- },
- {
   "es": "Este puerto sólo recluta Marines.",
   "en": "This harbor only recruits Marines."
  },
@@ -874,10 +782,6 @@
  {
   "es": "Selecciona una ciudad de tu bando.",
   "en": "Select one of your cities."
- },
- {
-  "es": "Esta ciudad ya tiene una torre.",
-  "en": "This city already has a tower."
  },
  {
   "es": "Las ciudades conservan su nivel: compra las unidades directamente.",
@@ -912,108 +816,12 @@
   "en": "Camera: wheel to zoom, right-drag to pan, middle-drag to rotate. Slide two fingers on the touchpad to pan and pinch to zoom. On touch, use two fingers to pan and zoom, three to rotate."
  },
  {
-  "es": "4 de oro y un defensor por puesto. Conquista el 60 % de las ciudades.",
-  "en": "Start with 4 gold and one defender per post. Conquer 60% of all cities."
- },
- {
   "es": "Cargando terreno, ciudades y rutas…",
   "en": "Loading terrain, cities, and routes…"
  },
  {
-  "es": "MARCA DEL ALBA",
-  "en": "DAWN MARCH"
- },
- {
-  "es": "VALLE DE LOS PINOS",
-  "en": "PINE VALLEY"
- },
- {
-  "es": "ESCARPA DE PONIENTE",
-  "en": "WESTERN ESCARPMENT"
- },
- {
-  "es": "CUENCA DEL FRESNO",
-  "en": "ASH BASIN"
- },
- {
-  "es": "PUERTAS DE ORIENTE",
-  "en": "EASTERN GATES"
- },
- {
-  "es": "SIERRA CARMESÍ",
-  "en": "CRIMSON RANGE"
- },
- {
-  "es": "DEHESA DE PONIENTE",
-  "en": "WESTERN PASTURE"
- },
- {
-  "es": "CAMPOS DEL SECANO",
-  "en": "DRY FIELDS"
- },
- {
-  "es": "LOMAS DE AZAFRÁN",
-  "en": "SAFFRON HILLS"
- },
- {
-  "es": "COSTA DE SAL",
-  "en": "SALT COAST"
- },
- {
-  "es": "ISLAS DEL NORTE",
-  "en": "NORTHERN ISLES"
- },
- {
-  "es": "MARCA OCCIDENTAL",
-  "en": "WESTERN MARCH"
- },
- {
-  "es": "BOSQUES DE PONIENTE",
-  "en": "WESTERN FORESTS"
- },
- {
-  "es": "CUENCA DEL RÍO",
-  "en": "RIVER BASIN"
- },
- {
-  "es": "COSTA OCCIDENTAL",
-  "en": "WESTERN COAST"
- },
- {
-  "es": "COLINAS OCCIDENTALES",
-  "en": "WESTERN HILLS"
- },
- {
-  "es": "RIBERA ALTA",
-  "en": "HIGH RIVERBANK"
- },
- {
-  "es": "ALTOS CENTRALES",
-  "en": "CENTRAL HIGHLANDS"
- },
- {
-  "es": "FRONTERA ORIENTAL",
-  "en": "EASTERN FRONTIER"
- },
- {
-  "es": "LLANURAS DE LEVANTE",
-  "en": "EASTERN PLAINS"
- },
- {
-  "es": "PUERTAS DEL ESTUARIO",
-  "en": "ESTUARY GATES"
- },
- {
-  "es": "ARCHIPIÉLAGO NORTE",
-  "en": "NORTHERN ARCHIPELAGO"
- },
- {
   "es": "Marca del Alba",
   "en": "Dawn March"
- },
- {
-  "es": "Valle de los Pinos",
-  "en": "Pine Valley"
  },
  {
   "es": "Escarpa de Poniente",
@@ -1048,10 +856,6 @@
   "en": "Salt Coast"
  },
  {
-  "es": "Islas del Norte",
-  "en": "Northern Isles"
- },
- {
   "es": "Marca Occidental",
   "en": "Western March"
  },
@@ -1066,10 +870,6 @@
  {
   "es": "Costa Occidental",
   "en": "Western Coast"
- },
- {
-  "es": "Colinas Occidentales",
-  "en": "Western Hills"
  },
  {
   "es": "Ribera Alta",
@@ -1090,14 +890,6 @@
  {
   "es": "Puertas del Estuario",
   "en": "Estuary Gates"
- },
- {
-  "es": "Archipiélago Norte",
-  "en": "Northern Archipelago"
- },
- {
-  "es": "Bahía de Poniente",
-  "en": "Western Bay"
  },
  {
   "es": "Estrecho del Norte",
@@ -1396,10 +1188,6 @@
   "en": "Eastern Watch"
  },
  {
-  "es": "LA CONQUISTA EMPIEZA EN",
-  "en": "CONQUEST STARTS IN"
- },
- {
   "es": "VISTA ESTRATÉGICA",
   "en": "STRATEGIC VIEW"
  },
@@ -1428,10 +1216,6 @@
   "en": "ROUND"
  },
  {
-  "es": "tú y",
-  "en": "you and"
- },
- {
   "es": "IA",
   "en": "AI"
  },
@@ -1442,10 +1226,6 @@
  {
   "es": "UNIDADES SELECCIONADAS",
   "en": "UNITS SELECTED"
- },
- {
-  "es": "TROPAS SELECCIONADAS",
-  "en": "TROOPS SELECTED"
  },
  {
   "es": "EDIFICIOS SELECCIONADOS",
@@ -1478,26 +1258,6 @@
  {
   "es": "Ocultar mapa",
   "en": "Hide map"
- },
- {
-  "es": "MOSTRAR MAPA",
-  "en": "SHOW MAP"
- },
- {
-  "es": "OCULTAR MAPA",
-  "en": "HIDE MAP"
- },
- {
-  "es": "PANEO EN BORDES: ACTIVO",
-  "en": "EDGE PAN: ON"
- },
- {
-  "es": "PANEO EN BORDES: INACTIVO",
-  "en": "EDGE PAN: OFF"
- },
- {
-  "es": "VELOCIDAD CÁMARA",
-  "en": "CAMERA SPEED"
  },
  {
   "es": "Recogiendo muestra de rendimiento…",

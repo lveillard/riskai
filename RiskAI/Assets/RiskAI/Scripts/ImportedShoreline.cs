@@ -6,8 +6,8 @@ namespace RiskAI
     /// <summary>
     /// Presentation-only shoreline of the W3E maps. The source stores land or water per
     /// 2.56 m vertex, which draws coasts as stairs and shelves as blocks. A smooth signed
-    /// field (positive on land) passes between those vertices, keeps every vertex on its
-    /// own side, and shapes the bank and the bed around the water level. Navigation,
+    /// field (positive on land) passes between those vertices, keeps them on their own
+    /// side (a small meander may cross up to 2 % of the coastal ones), and shapes the bank and the bed around the water level. Navigation,
     /// collision and ImportedMapData.HeightAt keep reading the source.
     /// </summary>
     public sealed class ImportedShoreline
@@ -111,6 +111,15 @@ namespace RiskAI
         {
             int x=Mathf.Clamp((int)gx,0,width-2),z=Mathf.Clamp((int)gz,0,height-2),k=z*width+x;float u=gx-x,v=gz-z;
             return Mathf.Lerp(Mathf.Lerp(frozen[k],frozen[k+1],u),Mathf.Lerp(frozen[k+width],frozen[k+width+1],u),v);
+        }
+
+        /// <summary>Height of the ground as drawn: the refined bank on imported coasts, MapLayout.Height elsewhere.</summary>
+        public static float DrawnHeight(float x,float z)
+        {
+            if(!MapLayout.IsImported)return MapLayout.Height(x,z);
+            var data=MapLayout.Imported;var shoreline=For(data);var source=data.SourcePositionAt(x,z);
+            float gx=(source.x-data.originX)/data.cellSize,gz=(source.y-data.originZ)/data.cellSize;
+            return shoreline.IsRefined(Mathf.FloorToInt(gx),Mathf.FloorToInt(gz))?shoreline.Height(gx,gz):MapLayout.Height(x,z);
         }
 
         /// <summary>Drawn ground height at a point in W3E cell units.</summary>

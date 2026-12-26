@@ -113,13 +113,11 @@ namespace RiskAI
             return track;
         }
 
-        static readonly System.Collections.Generic.Dictionary<ScenarioMap, Texture2D> previews = new System.Collections.Generic.Dictionary<ScenarioMap, Texture2D>();
-        /// <summary>Overhead render of the real battlefield, used by the map cards and the loading screen.</summary>
-        public static Texture2D MapPreview(ScenarioMap map)
-        {
-            if (!previews.TryGetValue(map, out var texture) || !texture) previews[map] = texture = Resources.Load<Texture2D>("UI/Maps/" + map);
-            return texture;
-        }
+        /// <summary>
+        /// Overhead render of the real battlefield, used by the map cards and the loading screen.
+        /// Not cached here: a static reference would keep the four pictures loaded during the battle.
+        /// </summary>
+        public static Texture2D MapPreview(ScenarioMap map) => Resources.Load<Texture2D>("UI/Maps/" + map);
         public static VisualElement MapImage(ScenarioMap map)
         {
             var image = new Image { name = "Map preview " + map, image = MapPreview(map), scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };

@@ -110,6 +110,7 @@ namespace RiskAI
             if(session.Paused)session.TogglePause();
             foreach(var town in session.Towns)town.State.Owner=0;
             for(int step=0;session.Winner<0&&step<4000;step++)session.Clock.Advance(SimClock.StepSeconds,false,session.World.Tick);
+            if(session.Winner<0){Debug.LogError("RISKAI_UI_CAPTURE_FAILED: the fixture never reached a result.");Application.Quit(1);yield break;}
             yield return Settle();yield return Capture("result");
             Debug.Log("RISKAI_UI_CAPTURE_OK: "+Screen.width+"x"+Screen.height+" directory="+directory);
             Application.Quit();

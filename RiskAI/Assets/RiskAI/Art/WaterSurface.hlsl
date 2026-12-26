@@ -70,4 +70,6 @@ half4 RiskWater(float3 world,float4 screen,float3 surfaceNormal,float2 riverFlow
 {
  return RiskWater(world,screen,surfaceNormal,riverFlow,rapids,0);
 }
+// Clear turquoise shallows, shared by the authored and imported seas.
+half3 RiskLagoon(half3 water,half amount){return lerp(water,water*.62+half3(.022,.165,.170),amount*.60);}
 #endif

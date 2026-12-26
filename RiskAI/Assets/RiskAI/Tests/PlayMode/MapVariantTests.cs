@@ -42,7 +42,7 @@ namespace RiskAI.Tests
         public IEnumerator ExpandedMapHasBalancedCountriesFlatPadsAndArchipelago()
         {
             Assert.That(MapLayout.IsExpanded, Is.True);
-            Assert.That(MapLayout.MapName, Is.EqualTo("Cuatro Riberas"));
+            Assert.That(MenuUi.MapTitle(MapLayout.Scenario), Is.EqualTo("CUATRO RIBERAS"));
             Assert.That(MapLayout.Towns.Length, Is.EqualTo(RiverlandsCities));
             Assert.That(MapLayout.Countries.Length, Is.EqualTo(RiverlandsCountries));
             var groups = new[]

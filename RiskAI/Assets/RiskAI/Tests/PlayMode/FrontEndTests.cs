@@ -10,6 +10,10 @@ namespace RiskAI.Tests
 {
     public sealed class FrontEndTests
     {
+        GameLanguage language;ScenarioMap map;
+        [SetUp] public void RememberChoices(){language=GameText.Language;map=BattleSession.MapForNewMatch;}
+        [TearDown] public void RestoreChoices(){ProbeHooks.SetLanguage(language);BattleSession.MapForNewMatch=map;}
+
         [UnityTest]
         public IEnumerator SetupScreenDoesNotCreateBattlefieldOrSimulation()
         {
@@ -81,7 +85,6 @@ namespace RiskAI.Tests
             ProbeHooks.SetLanguage(GameLanguage.English);
             var previous=SceneManager.GetActiveScene();var scene=SceneManager.CreateScene("Frontend language");
             SceneManager.SetActiveScene(scene);
-            var savedMap=BattleSession.MapForNewMatch;
             var menu=new GameObject("Setup language").AddComponent<FrontEndController>();
             yield return null;
             const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
@@ -91,14 +94,22 @@ namespace RiskAI.Tests
             {
                 select.Invoke(menu,new object[]{map});yield return null;
                 var root=menu.GetComponent<RtsUiRuntime>().Root;
-                Assert.That(MenuUi.MapPreview(map),Is.Not.Null,map+" needs its card in Resources/UI/Maps.");
-                Assert.That(root.Q<Button>("Start battle"),Is.Not.Null);Assert.That(root.Q<Button>("Map "+map),Is.Not.Null);
+                foreach(ScenarioMap card in System.Enum.GetValues(typeof(ScenarioMap)))
+                {
+                    var pictures=root.Q<Button>("Map "+card).Query<Image>("Map preview "+card).ToList();
+                    Assert.That(pictures.Count,Is.EqualTo(1),card+" needs one picture on its card.");
+                    Assert.That(pictures[0].image,Is.Not.Null,card+" needs its card in Resources/UI/Maps.");
+                }
+                Assert.That(root.Q<Button>("Start battle").text,Is.EqualTo("START CONQUEST").Or.EqualTo("START"));
                 foreach(var text in root.Query<TextElement>().ToList())
                     if(!string.IsNullOrEmpty(text.text))
+                    {
                         Assert.That(GameText.EnglishOf(text.text),Is.EqualTo(text.text),"Untranslated text: "+text.text);
+                        // A line missing from text.json stays in Spanish and would pass the check above.
+                        Assert.That(text.text,Does.Not.Match("[áéíóúñÁÉÍÓÚÑ¿¡]"),"Line without English: "+text.text);
+                    }
                 Assert.That(root.Q("Source mountains")!=null,Is.EqualTo(map==ScenarioMap.Europe||map==ScenarioMap.NewWorld),"Relief only exists on imported maps.");
             }
-            BattleSession.MapForNewMatch=savedMap;
             SceneManager.SetActiveScene(previous);yield return SceneManager.UnloadSceneAsync(scene);
         }
 

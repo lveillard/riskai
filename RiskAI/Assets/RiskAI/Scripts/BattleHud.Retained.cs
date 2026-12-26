@@ -29,7 +29,8 @@ namespace RiskAI
         Rect lastSafe;
         float nextRetainedLabelRefresh;
         readonly List<RankingRow> rankingRows = new List<RankingRow>();
-        readonly List<System.Action> liveContext = new List<System.Action>();
+        // Footer and modal labels refresh apart: a new selection rebuilds only the footer.
+        readonly List<System.Action> liveContext = new List<System.Action>(), liveModal = new List<System.Action>();
         readonly List<int> retainedRosterIds = new List<int>();
         int retainedSoldierCount;
         float lastDensity;
@@ -110,6 +111,7 @@ namespace RiskAI
             if (pauseButton != null) { pauseButton.text = GameText.Localize(session.Paused ? "Continuar" : "Pausa");pauseButton.SetEnabled(!session.IsStarting); }
             if(pauseNotice!=null)pauseNotice.style.display=PauseNoticeVisible?DisplayStyle.Flex:DisplayStyle.None;
             for(int i=0;i<liveContext.Count;i++)liveContext[i]();
+            for(int i=0;i<liveModal.Count;i++)liveModal[i]();
             UpdateRankingLabels();
         }
 
@@ -155,7 +157,7 @@ namespace RiskAI
         {
             SyncMenuPause();
             ConfigureViewport();
-            liveContext.Clear(); rankingRows.Clear();
+            liveContext.Clear(); liveModal.Clear(); rankingRows.Clear();
             context=null;wideContext=null;footer=null;incomeRing=null;incomeButton=null;
             lastCompact = UiViewport.IsCompact; lastPortrait = UiViewport.IsPortrait;
             lastModalKind=ModalKind;lastFooterVisible=FooterVisible;
@@ -300,7 +302,7 @@ namespace RiskAI
         }
 
         void OpenMenu() { controller.CancelCursor(); menuTab = 0; controller.HelpVisible = true; BuildRetainedUi(false); }
-        void CloseModal() { controller.CancelCursor(); controller.HelpVisible = false; menuTab = 0; BuildRetainedUi(false); }
+        void CloseModal() { controller.CancelCursor(); controller.HelpVisible = false; BuildRetainedUi(false); }
         void ToggleMinimap()
         {
             bool visible=MinimapVisible;showMinimap=!visible;
@@ -573,10 +575,10 @@ namespace RiskAI
         {
             var label = RtsUiStyle.Label(text, null, 14); label.style.color = RtsUiStyle.Muted; label.style.whiteSpace = WhiteSpace.Normal; label.style.marginBottom = 7; root.Add(label);
         }
-        void LiveInfo(VisualElement root,System.Func<string> value)
+        void LiveInfo(VisualElement root,System.Func<string> value,List<System.Action> live=null)
         {
             var label=RtsUiStyle.Label(value(),null,13);label.style.color=RtsUiStyle.Muted;label.style.whiteSpace=WhiteSpace.Normal;label.style.marginBottom=4;
-            root.Add(label);liveContext.Add(()=>label.text=GameText.Localize(value()));
+            root.Add(label);(live??liveContext).Add(()=>label.text=GameText.Localize(value()));
         }
         static string SoldierStats(Soldier unit)
         {

@@ -34,7 +34,7 @@ Shader "RiskAI/ImportedWater"
     // Clear turquoise shallows; the ground shader draws the lapping line, so piers stay clean.
     // The band sets the width (the bed drops within two metres); its noise breaks the outline.
     half lagoon=smoothstep(.10,.80,coast.b+(WaterNoise(i.w.xz*.33+9.4)-.5)*.26);
-    color.rgb=lerp(color.rgb,color.rgb*.62+half3(.022,.165,.170),lagoon*.60);
+    color.rgb=RiskLagoon(color.rgb,lagoon);
     half horizon=RiskHorizonFade(i.w.xz);
     color.rgb=lerp(color.rgb,_RiskHorizonColor.rgb,horizon);color.a=max(color.a,horizon);
     color.rgb=MixFog(color.rgb,i.fog);return color;
