@@ -1,5 +1,10 @@
 # Validación Riesgus v0.37.0
 
+Publicado en https://riesgus.com como `20261226T044721Z-v0370-a7119c6`, desde la PR #23.
+Release anterior, disponible para volver atrás: `20261226T022130Z-v0360-70c72ea`.
+En producción: 10/10 archivos con su hash, Europa en escritorio (30,3 s hasta la batalla) y Clásico en tamaño móvil
+(12,2 s) sin errores, y control de zoom correcto.
+
 Fronteras naturales en Europa y el Nuevo Mundo, y área del país clara al pulsar su estandarte.
 
 ## Cambios

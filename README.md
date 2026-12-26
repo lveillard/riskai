@@ -1,9 +1,9 @@
-# Riesgus · v0.36.0
+# Riesgus · v0.37.0
 
-Juega en **[riesgus.com](https://riesgus.com)**, publicado como Riesgus v0.36.0
-(`20261226T022130Z-v0360-70c72ea`). Menús nuevos antes y durante la partida, y terreno más rico.
-Pasan 333 pruebas EditMode y 334 PlayMode; los 10 archivos públicos coinciden con sus hashes
-([validación v0.36](docs/VALIDATION-RIESGUS-v0.36.md)).
+Juega en **[riesgus.com](https://riesgus.com)**, publicado como Riesgus v0.37.0
+(`20261226T044721Z-v0370-a7119c6`). Fronteras naturales en Europa y el Nuevo Mundo, y área del país clara al pulsar su bandera.
+Pasan 338 pruebas EditMode y 335 PlayMode; los 10 archivos públicos coinciden con sus hashes
+([validación v0.37](docs/VALIDATION-RIESGUS-v0.37.md)).
 Sigue pendiente la prueba con touchpad y móvil físicos.
 [Validación v0.30](docs/VALIDATION-RIESGUS-v0.30.md) · [Mediciones de rendimiento](docs/audits/PERFORMANCE-PARETO-v0.28.md).
 
@@ -42,6 +42,8 @@ La v0.34.5 unifica la interpretación del touchpad en C# para Windows y WebGL. D
 La v0.35.0 pasa a Unity 6.7 LTS. Corrige la línea recta del mar en el borde del mapa, la costa en escalera y la cuadrícula del suelo; mejora campamentos, ruedas de mortero y artillería, y las caras de los marines. La interfaz fija el generador de texto estándar.
 
 La v0.36.0 rehace los menús y el terreno. La pantalla inicial muestra cada mapa con una vista real, agrupa las opciones y se adapta al móvil en vertical y apaisado. Abrir el menú detiene la batalla y cerrarlo la reanuda; salir o reiniciar pide confirmación, y el resultado trae estadísticas, clasificación y revancha. En el terreno, las costas importadas se dibujan con una línea suave (`ImportedShoreline`, sólo visual: navegación y colisión siguen leyendo el original), con aguas claras y espuma; la hierba, la tierra y la arena se unen con bordes irregulares, y hay más matas y flores.
+
+La v0.37.0 hace visibles las fronteras de los mapas importados: tono de suelo por país, ríos y cordilleras donde los hay de verdad y arboledas en el resto (`NaturalBorders`). Al pulsar la bandera, la tienda o la hoguera de un país, su área queda iluminada y el resto se oscurece.
 
 La configuración vive en una escena inicial separada: permite elegir los cuatro mapas, 2–16 jugadores, reparto, semilla y dificultad sin crear terreno, NavMesh ni una sesión. Al pulsar **Iniciar** carga Las Marcas y aplica la configuración elegida. Las capturas y pruebas automatizadas omiten esa pantalla.
 

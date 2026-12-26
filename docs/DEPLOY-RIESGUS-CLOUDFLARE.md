@@ -1,6 +1,6 @@
 # Despliegue Web de Riesgus en Cloudflare
 
-Estado actual: [Riesgus v0.36.0](VALIDATION-RIESGUS-v0.36.md) está publicado (`20261226T022130Z-v0360-70c72ea`).
+Estado actual: [Riesgus v0.37.0](VALIDATION-RIESGUS-v0.37.md) está publicado (`20261226T044721Z-v0370-a7119c6`).
 Las nuevas builds se actualizan en el origen Azure y se verifican con
 `scripts/verify_web_release.py`; no necesitan volver a desplegar el Worker ni
 crear tokens Cloudflare. Los datos de v0.25/v0.26 siguientes documentan la
