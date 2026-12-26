@@ -7,21 +7,19 @@
 | Comprobación | Resultado |
 |---|---|
 | EditMode | 333/333 sobre el código final |
-| PlayMode completo | 331/332, antes de los últimos cambios de memoria |
-| PlayMode completo, por partes | 332/332 sobre el código final |
-| Lápiz, HUD y pantalla inicial | 29/29, después de corregir ese fallo |
-| Clases que usan mapas importados, HUD o cámara | 77/78, con la costa ya cambiada |
-| Memoria, variantes, mapas importados y costa | 9/9 sobre el código final |
+| PlayMode completo, por partes | 334/334 sobre el código final |
 | Build Windows / WebGL | correctas |
-| Tamaño WebGL | 73.730.794 B (v0.35: 73.057.880 B) |
+| Tamaño WebGL | 73.730.077 B (v0.35: 73.057.880 B) |
 
-La última pasada se hizo en cuatro partes por falta de memoria (330) más `ImportedNavalTests` aparte, porque el
-reparto dejó fuera sus dos casos con mapa.
+PlayMode se hizo en cuatro partes por falta de memoria, más `ImportedNavalTests` y `BattleHudTests` aparte: el
+reparto deja fuera los casos con dos parámetros, y las dos pruebas nuevas no estaban en su inventario.
+
+Fallos encontrados durante la validación:
 
 - El fallo de la suite completa era del test `BarrelHeldAcrossHelpClosure…`: el menú principal ahora
   detiene la batalla y reanudarla descarta la orden armada. El test usa el panel de ingresos, que no la detiene.
-- El fallo de las 78 fue `ClassicAndEuropeMatchTeardownRetainsNoNativeMemory`: un salto único de 32 MB en el
-  quinto ciclo de Europa, tras cuatro planos. No se repitió en tres pasadas. **La causa no está demostrada.**
+- Una pasada parcial (77/78) falló en `ClassicAndEuropeMatchTeardownRetainsNoNativeMemory`: un salto único de 32 MB en el
+  quinto ciclo de Europa, tras cuatro planos. No se repitió en las pasadas siguientes. **La causa no está demostrada.**
 
 ## WebGL frente a v0.35
 
@@ -44,6 +42,19 @@ fotogramas. Para comparar medias, usar `RuntimeDiagnostics 30s`. Los tirones de 
 terminar de cargar existen también en la v0.35.
 
 El probe de New World termina con `success=False` en ambas versiones: la unidad 591 no se mueve.
+
+## Revisión de código
+
+Revisado por Astra y Neon antes de publicar. Corregido:
+
+- Pausa del menú: F10 con el menú abierto lo volvía a pausar o deshacía la pausa del jugador, y el título no cambiaba.
+- El menú se reabría en la última página o en la pregunta de salida; en compacto no había forma de reanudar una pausa previa.
+- Los errores de configuración no se mostraban en móvil apaisado.
+- Las aguas claras de las islas de Las Marcas usaban un tamaño antiguo; la hierba costera no seguía la orilla dibujada.
+- Retirados 60 textos, un canal de vértices y el campo de profundidad de costa, que nadie leía.
+
+Sin cambiar: el nivel del agua se toma de la primera muestra (es único en los dos mapas), la arena en pendiente
+solo pasa en parte a roca, y las normales de la orilla suponen celdas regulares.
 
 ## Revisión visual
 
