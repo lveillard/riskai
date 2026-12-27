@@ -213,10 +213,19 @@ namespace RiskAI
                 {
                     b.Tube(new Vector3(side*.08f,2.24f,1.16f),new Vector3(side*.11f,2.42f,1.11f),.05f,.008f,5,Cell.Coat);
                     b.Ellipsoid(new Vector3(side*.12f,2.12f,1.34f),new Vector3(.05f,.06f,.07f),Quaternion.identity,Cell.Black);
-                    b.Ellipsoid(new Vector3(side*.08f,1.93f,1.72f),new Vector3(.04f,.04f,.03f),Quaternion.identity,Cell.Black);
+                    b.Block(new(side*.062f,1.936f,1.703f),new(.038f,.04f,.03f),Cell.Black,yaw:side*24);
                 }
-                // Steel chanfron on the face and crinet plates along the neck.
-                b.Box(new Vector3(0,2.08f,1.4f),new Vector3(.2f,.06f,.44f),Quaternion.Euler(33,0,0),Cell.Steel);
+                // Segmented face guard. The two commands have gilt parade armour.
+                var trim=s.General||s.Veteran?Cell.Gold:Cell.Steel;
+                b.Block(new(0,2.177f,1.376f),new(.226f,.069f,.32f),trim,33);
+                b.Block(new(0,2.052f,1.535f),new(.141f,.056f,.172f),trim,33);
+                b.Block(new(0,2.183f,1.439f),new(.106f,.039f,.106f),Cell.Team,33,45);
+                if(s.General||s.Veteran)
+                {
+                    for(int i=0;i<3;i++)
+                        b.Block(new(0,2.158f-.122f*i,1.009f-.097f*i),new(.37f+.045f*i,.155f,.29f),trim,-38);
+                    b.Oval(new(0,2.359f,1.11f),new(.102f,.362f,.21f),s.General?Cell.Team:Cell.Navy,-34);
+                }
                 // Bridle, cheek rosettes, nose band and reins all follow the motion rig.
                 for(int side=-1;side<=1;side+=2)
                 {
@@ -230,12 +239,9 @@ namespace RiskAI
                 }
                 b.Tube(new(0,1.979f,1.504f),new(0,1.946f,1.566f),.133f,.128f,9,Cell.Leather);
                 b.Block(new(0,2.084f,1.50f),new(.106f,.05f,.111f),Cell.Gold,30,45);
-                // Mane along the crest.
-                for(int i=0;i<7;i++)
-                {
-                    float t=i/6f;var p=Vector3.Lerp(new Vector3(0,2.26f,1.08f),new Vector3(0,1.72f,.6f),t);
-                    b.Box(p+new Vector3(0,.04f,-.03f),new Vector3(.07f,.2f,.14f),Quaternion.Euler(-40+t*20,0,0),Cell.CoatDark);
-                }
+                // Swept mane behind the ears, tapering into the saddle.
+                b.Plate(s.General?Cell.Night:Cell.CoatDark,new(.106f,0,0),new(0,2.27f,1.16f),
+                    new(0,2.32f,1.01f),new(0,2.18f,.763f),new(0,1.73f,.48f),new(0,1.64f,.714f));
                 // Caparison: a team-coloured cloth skirt, dagged at the hem, with a gold hem band and emblem.
                 b.Skirt(new Vector3(0,1.58f,-.02f),.47f,1.0f,.53f,1.1f,.62f,Cell.Team,Cell.TeamDark);
                 b.Skirt(new Vector3(0,1.01f,-.02f),.535f,1.105f,.54f,1.115f,.07f,Cell.Gold,Cell.Gold,false);
@@ -246,11 +252,27 @@ namespace RiskAI
                         b.Block(new(side*.521f,1.292f,i*.47f-.042f),new(.047f,.56f,.079f),Cell.TeamDark,roll:side*5);
                         b.Block(new(side*.541f,1.23f,i*.47f-.042f),new(.039f,.097f,.097f),Cell.Gold,45);
                     }
-                    b.Box(new Vector3(side*.53f,1.3f,-.1f),new Vector3(.02f,.36f,.08f),Quaternion.Euler(0,0,side*-4),Cell.Gold);
-                    b.Box(new Vector3(side*.53f,1.34f,-.1f),new Vector3(.02f,.08f,.28f),Quaternion.Euler(0,0,side*-4),Cell.Gold);
+                    // Command diamonds, an anchor for marines and a cross for the knight.
+                    void Badge(float y,float z,float h,float w,Cell cell,float pitch=0,float offset=0) =>
+                        b.Block(new(side*(.528f+offset),y,z),new(.022f,h,w),cell,pitch,0,side*-4);
+                    if(s.General||s.Veteran)
+                    {
+                        Badge(1.285f,-.08f,.323f,.323f,Cell.Gold,45);
+                        Badge(1.285f,-.08f,.256f,.256f,Cell.Navy,45,.011f);
+                    }
+                    Badge(1.3f,-.08f,.309f,.066f,Cell.Edge,0,.022f);
+                    Badge(1.358f,-.08f,.057f,.241f,Cell.Edge,0,.022f);
+                    if(s.Marine)
+                    {
+                        Badge(1.197f,-.163f,.055f,.19f,Cell.Edge,31,.022f);
+                        Badge(1.197f,.003f,.055f,.19f,Cell.Edge,-31,.022f);
+                    }
                 }
                 // Peytral over the chest, saddle and cantle.
-                b.Ellipsoid(new Vector3(0,1.5f,.9f),new Vector3(.66f,.38f,.28f),Quaternion.Euler(-20,0,0),Cell.Team);
+                for(int side=-1;side<=1;side+=2)
+                    b.Tube(new(side*.40f,1.575f,.84f),new(0,1.29f,1.051f),.052f,.051f,5,Cell.Leather);
+                b.Block(new(0,1.30f,1.056f),new(.252f,.252f,.071f),trim,roll:45);
+                b.Block(new(0,1.30f,1.099f),new(.149f,.149f,.033f),s.Marine?Cell.Navy:Cell.TeamDark,roll:45);
                 b.Ellipsoid(new Vector3(0,1.7f,-.12f),new Vector3(.56f,.2f,.72f),Quaternion.identity,Cell.Leather);
                 b.Box(new Vector3(0,1.84f,-.42f),new Vector3(.42f,.18f,.08f),Quaternion.Euler(-10,0,0),Cell.Leather);
                 Rider(b,s);
@@ -268,8 +290,6 @@ namespace RiskAI
                     b.Tube(knee,ankle,.095f,.075f,7,s.Marine?Cell.Black:Cell.Steel);
                     b.Box(ankle+new Vector3(0,-.05f,.08f),new Vector3(.12f,.09f,.24f),Quaternion.identity,Cell.Iron);
                     b.Box(ankle+new Vector3(0,-.1f,.05f),new Vector3(.16f,.03f,.12f),Quaternion.identity,Cell.Iron);
-                    // Pauldrons.
-                    b.Ellipsoid(new Vector3(side*.33f,2.36f,-.12f),new Vector3(.3f,.24f,.32f),Quaternion.Euler(0,0,side*-18),s.General||s.Veteran?Cell.Gold:Cell.Steel);
                 }
                 // Torso: cuirass (or naval coat), team tabard, gold belt.
                 b.Ellipsoid(new Vector3(0,2.12f,-.12f),new Vector3(.56f,.66f,.42f),Quaternion.identity,armour);
@@ -293,23 +313,49 @@ namespace RiskAI
                     b.Block(new(side*.124f,2.222f,.132f),new(.041f,.301f,.025f),Cell.Gold,roll:-side*42);
                 }
                 b.Block(new(0,2.105f,.155f),new(.102f,.102f,.04f),Cell.Edge,roll:45);
+                if(s.General||s.Veteran)
+                {
+                    // A folded command cape fans out over the back of the saddle.
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        var neck=new Vector3(0,2.42f,-.252f);
+                        var shoulder=new Vector3(side*.31f,2.37f,-.21f);
+                        var edge=new Vector3(side*.40f,1.758f,-.811f);
+                        var tail=new Vector3(0,1.699f,-.989f);
+                        b.Vane(neck,shoulder,edge,tail,s.Marine?Cell.Navy:Cell.TeamDark);
+                        b.Tube(shoulder,edge,.021f,.031f,5,Cell.Gold);
+                        b.Tube(edge,tail,.031f,.031f,5,Cell.Gold);
+                    }
+                }
                 if(s.Marine)MarineHat(b,s);else Helm(b,s);
                 Shield(b,s);
             }
 
             static void Helm(Builder b,MountStyle s)
             {
-                // Great helm with a visor slit, gold brow band and a team plume sweeping back.
-                b.Tube(new Vector3(0,2.46f,-.12f),new Vector3(0,2.8f,-.12f),.2f,.19f,10,Cell.Steel);
-                b.Ellipsoid(new Vector3(0,2.8f,-.12f),new Vector3(.39f,.2f,.39f),Quaternion.identity,Cell.Steel);
-                b.Box(new Vector3(0,2.67f,.075f),new Vector3(.26f,.04f,.03f),Quaternion.identity,Cell.Black);
-                b.Box(new Vector3(0,2.58f,.08f),new Vector3(.03f,.14f,.02f),Quaternion.identity,Cell.Black);
-                b.Tube(new Vector3(0,2.72f,-.12f),new Vector3(0,2.755f,-.12f),.205f,.205f,10,Cell.Gold);
+                // Flared cheek plates and a dark recessed eye slit.
+                var steel=s.General?Cell.Slate:Cell.Steel;
+                var centre=new Vector3(0,2.46f,-.12f);
+                b.Tube(centre,centre+Vector3.up*.39f,.21f,.226f,10,steel,true);
+                b.Oval(new(0,2.839f,-.12f),new(.452f,.218f,.451f),steel);
+                b.Block(new(0,2.683f,.102f),new(.305f,.064f,.032f),Cell.Night);
+                b.Block(new(0,2.626f,.122f),new(.04f,.183f,.033f),Cell.Gold);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    b.Block(new(side*.144f,2.573f,.058f),new(.117f,.15f,.041f),steel,0,side*27,side*-9);
+                    b.Block(new(side*.066f,2.581f,.099f),new(.02f,.064f,.032f),Cell.Iron);
+                }
+                b.Tube(new(0,2.724f,-.12f),new(0,2.775f,-.12f),.238f,.231f,10,Cell.Gold);
                 if(s.General)
                 {
-                    // Command crown instead of a plume.
-                    b.Tube(new Vector3(0,2.86f,-.12f),new Vector3(0,2.96f,-.12f),.17f,.19f,10,Cell.Gold);
-                    for(int i=0;i<5;i++){float a=i*Mathf.PI*2/5;b.Box(new Vector3(Mathf.Sin(a)*.17f,3.0f,-.12f+Mathf.Cos(a)*.17f),new Vector3(.05f,.1f,.05f),Quaternion.Euler(0,a*Mathf.Rad2Deg,0),Cell.Gold);}
+                    b.Tube(new(0,2.829f,-.12f),new(0,2.95f,-.12f),.225f,.241f,10,Cell.Gold);
+                    for(int i=0;i<5;i++)
+                    {
+                        var direction=Quaternion.Euler(0,72*i,0)*Vector3.forward;
+                        var basePoint=new Vector3(0,2.92f,-.12f)+direction*.21f;
+                        b.Tube(basePoint,basePoint+Vector3.up*.188f+direction*.052f,.097f,.015f,4,Cell.Edge);
+                    }
+                    b.Block(new(0,2.914f,.116f),new(.119f,.119f,.038f),Cell.Team,roll:45);
                     return;
                 }
                 b.Ellipsoid(new Vector3(0,2.98f,-.1f),new Vector3(.12f,.26f,.18f),Quaternion.Euler(-15,0,0),Cell.Team);
@@ -332,10 +378,15 @@ namespace RiskAI
                 }
                 if(s.Veteran)
                 {
-                    b.Ellipsoid(new Vector3(0,2.86f,-.1f),new Vector3(.62f,.22f,.24f),Quaternion.identity,Cell.Navy);
-                    b.Box(new Vector3(0,2.86f,-.1f),new Vector3(.6f,.04f,.25f),Quaternion.identity,Cell.Gold);
-                    b.Ellipsoid(new Vector3(.12f,2.98f,-.1f),new Vector3(.1f,.24f,.1f),Quaternion.Euler(0,0,-18),Cell.Plume);
-                    b.Ellipsoid(new Vector3(-.2f,2.9f,.03f),new Vector3(.08f,.08f,.03f),Quaternion.identity,Cell.Team);
+                    b.Oval(new(0,2.831f,-.105f),new(.52f,.274f,.427f),Cell.Navy);
+                    b.Plate(Cell.Navy,new(0,0,.22f),new(-.397f,2.794f,-.056f),new(-.138f,3.012f,-.056f),
+                        new(.138f,3.012f,-.056f),new(.397f,2.794f,-.056f));
+                    for(int side=-1;side<=1;side+=2)
+                        b.Block(new(side*.264f,2.907f,.052f),new(.353f,.031f,.036f),Cell.Gold,roll:-side*40);
+                    b.Block(new(0,3.005f,.053f),new(.292f,.033f,.038f),Cell.Gold);
+                    b.Oval(new(.12f,3.057f,-.077f),new(.129f,.334f,.18f),Cell.Plume,0,0,-29);
+                    b.Block(new(0,2.905f,.061f),new(.129f,.129f,.038f),Cell.Gold,roll:45);
+                    b.Block(new(0,2.905f,.086f),new(.076f,.076f,.029f),Cell.Team,roll:45);
                     return;
                 }
                 b.Tricorn(new(0,2.572f,-.1f),.47f);
@@ -413,6 +464,8 @@ namespace RiskAI
                 b.Box(new Vector3(-.3f,3.5f,-.34f),new Vector3(.03f,.03f,.4f),Quaternion.identity,Cell.Gold);
                 var f=new[]{new Vector3(-.3f,3.49f,-.52f),new Vector3(-.3f,3.49f,-.12f),new Vector3(-.3f,2.84f,-.12f),new Vector3(-.3f,2.96f,-.32f),new Vector3(-.3f,2.84f,-.52f)};
                 b.Flag(f,Cell.Team);
+                b.Block(new(-.30f,3.277f,-.32f),new(.03f,.216f,.216f),Cell.Edge,45);
+                b.Block(new(-.30f,3.277f,-.32f),new(.04f,.118f,.118f),Cell.Navy,45);
             }
         }
 

@@ -82,17 +82,21 @@ namespace RiskAI
             return fxRoot;
         }
 
-        static GameObject CreateFxPrimitive(PrimitiveType type, string name)
+        static GameObject CreateEffect(string name)
         {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(FxRoot(), false);
-            var collider = go.GetComponent<Collider>();
-            if (collider) collider.enabled = false;
-            var renderer = go.GetComponent<Renderer>();
-            if (renderer) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var go=new GameObject(name);
             go.SetActive(false);
+            go.transform.SetParent(FxRoot(),false);
             return go;
+        }
+
+        internal static MeshRenderer EffectRenderer(GameObject go,out MeshFilter filter)
+        {
+            filter=go.AddComponent<MeshFilter>();
+            var renderer=go.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
+            return renderer;
         }
 
         internal static void ConfigureProjectile(ArrowFlight flight, ProjectileLook look)
@@ -372,7 +376,7 @@ namespace RiskAI
         {
             if (!fxRoot || projectilePool == null) FxRoot();
             var view = projectilePool.Rent();
-            if (view) view.InitVisual(from, to, look);
+            if (view) view.InitVisual(from, to, look, tracer:look==ProjectileLook.Bolt);
         }
 
         sealed class ProjectilePool
@@ -401,7 +405,7 @@ namespace RiskAI
                 }
                 if (created >= capacity) return null;
                 created++;
-                var go = CreateFxPrimitive(PrimitiveType.Cube, "Projectile view");
+                var go = CreateEffect("Projectile view");
                 var flight = go.AddComponent<ArrowFlight>();
                 flight.MarkPoolOwned();
                 allocated.Add(flight);
@@ -458,7 +462,7 @@ namespace RiskAI
                 }
                 if (created >= capacity) return null;
                 created++;
-                var go = CreateFxPrimitive(PrimitiveType.Sphere, "Impact view");
+                var go = CreateEffect("Impact view");
                 var pulseView = go.AddComponent<ImpactPulse>();
                 allocated.Add(pulseView);
                 pulseView.MarkRented();
@@ -489,76 +493,33 @@ namespace RiskAI
         Vector3 from, to;
         float elapsed, duration;
         ProjectileLook look;
-        bool visualOnly;
+        bool visualOnly,tracer;
         bool pooled;
         bool poolOwned;
         ProjectileLook configuredLook;
-        bool appearanceConfigured;
-        Transform boltView, orbView, shellView, cannonballView;
+        MeshFilter geometry;
 
-        static Renderer Part(Transform parent, PrimitiveType type, string name, Vector3 position, Vector3 scale, Color color)
-        {
-            var part=GameObject.CreatePrimitive(type);part.name=name;part.transform.SetParent(parent,false);
-            part.transform.localPosition=position;part.transform.localScale=scale;
-            var collider=part.GetComponent<Collider>();if(collider){collider.enabled=false;if(Application.isPlaying)Object.Destroy(collider);else Object.DestroyImmediate(collider);}
-            var renderer=part.GetComponent<Renderer>();renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;renderer.sharedMaterial=VisualFactory.Mat(color);
-            return renderer;
-        }
-        static Mesh BoltFletchingMesh(Transform owner)
-        {
-            const float rear=.065f,front=.015f,halfLength=.09f;
-            var vertices=new[]{new Vector3(-rear,0,-halfLength),new Vector3(rear,0,-halfLength),new Vector3(-front,0,halfLength),new Vector3(front,0,halfLength),
-                new Vector3(-rear,0,-halfLength),new Vector3(rear,0,-halfLength),new Vector3(-front,0,halfLength),new Vector3(front,0,halfLength)};
-            var normals=new[]{Vector3.up,Vector3.up,Vector3.up,Vector3.up,Vector3.down,Vector3.down,Vector3.down,Vector3.down};
-            var mesh=GeneratedResourceOwner.For(owner).Track(new Mesh{name="Crossbow bolt fletching"});
-            mesh.vertices=vertices;mesh.normals=normals;mesh.triangles=new[]{0,2,1,1,2,3,4,5,6,5,7,6};mesh.RecalculateBounds();return mesh;
-        }
-        static Renderer FletchingPart(Transform parent,Mesh mesh,string name,float rotation,Material material)
-        {
-            var go=new GameObject(name);go.transform.SetParent(parent,false);go.transform.localPosition=new Vector3(0,0,-.27f);
-            go.transform.localRotation=Quaternion.Euler(0,0,rotation);go.AddComponent<MeshFilter>().sharedMesh=mesh;
-            var renderer=go.AddComponent<MeshRenderer>();renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows=false;renderer.sharedMaterial=material;return renderer;
-        }
-        static Transform Group(Transform parent,string name)
-        {
-            var group=new GameObject(name).transform;group.SetParent(parent,false);return group;
-        }
-        void EnsureAppearance()
-        {
-            if(boltView)return;
-            var rootRenderer=GetComponent<Renderer>();if(rootRenderer)rootRenderer.enabled=false;
-            Color wood=new Color(.30f,.16f,.065f),metal=new Color(.72f,.76f,.79f),feather=new Color(.63f,.48f,.25f);
-            boltView=Group(transform,"Bolt projectile");
-            Part(boltView,PrimitiveType.Cube,"Bolt shaft",new Vector3(0,0,-.02f),new Vector3(.045f,.045f,.62f),wood);
-            var tip=VisualFactory.Cone(boltView,"Bolt metal point",new Vector3(0,0,.29f),.055f,.18f,metal,4,45);
-            tip.transform.localRotation=Quaternion.Euler(90,0,0);
-            var tipRenderer=tip.GetComponent<Renderer>();tipRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;tipRenderer.receiveShadows=false;
-            var fletchingMesh=BoltFletchingMesh(boltView);var fletchingMaterial=VisualFactory.Mat(feather);
-            FletchingPart(boltView,fletchingMesh,"Bolt fletching top",0,fletchingMaterial);
-            FletchingPart(boltView,fletchingMesh,"Bolt fletching side",90,fletchingMaterial);
-
-            orbView=Group(transform,"Orb projectile");
-            Part(orbView,PrimitiveType.Sphere,"Arcane orb",Vector3.zero,Vector3.one*.22f,new Color(.42f,.55f,1f));
-            Part(orbView,PrimitiveType.Sphere,"Arcane core",Vector3.zero,Vector3.one*.11f,new Color(.72f,.48f,1f));
-
-            shellView=Group(transform,"Shell projectile");
-            Part(shellView,PrimitiveType.Sphere,"Mortar shell",Vector3.zero,Vector3.one*.18f,new Color(.16f,.17f,.16f));
-            Part(shellView,PrimitiveType.Cube,"Mortar ember trail",new Vector3(0,0,-.23f),new Vector3(.045f,.045f,.30f),new Color(1f,.39f,.12f));
-            cannonballView=Group(transform,"Cannonball projectile");
-            Part(cannonballView,PrimitiveType.Sphere,"Iron cannonball",Vector3.zero,Vector3.one*.26f,new Color(.11f,.11f,.12f));
-            Part(cannonballView,PrimitiveType.Sphere,"Cannon smoke puff",new Vector3(0,0,-.26f),new Vector3(.2f,.2f,.26f),new Color(.62f,.6f,.56f));
-            boltView.gameObject.SetActive(false);orbView.gameObject.SetActive(false);shellView.gameObject.SetActive(false);cannonballView.gameObject.SetActive(false);
-        }
         internal void ConfigureAppearance(ProjectileLook kind)
         {
-            EnsureAppearance();
-            if(appearanceConfigured&&configuredLook==kind)return;
-            appearanceConfigured=true;configuredLook=kind;transform.localScale=Vector3.one;
-            boltView.gameObject.SetActive(kind==ProjectileLook.Bolt);
-            orbView.gameObject.SetActive(kind==ProjectileLook.Orb);
-            shellView.gameObject.SetActive(kind==ProjectileLook.Shell);
-            cannonballView.gameObject.SetActive(kind==ProjectileLook.Cannonball);
+            if(!geometry)
+            {
+                var surface=VisualFactory.EffectRenderer(gameObject,out geometry);
+                surface.sharedMaterial=UnitArt.Palette(Color.white);
+            }
+            configuredLook=kind;
+            // A musket's instant feedback is a short tracer. It never replaces
+            // the physical (non-emissive) quarrel of a simulated missile.
+            var shape=kind switch
+            {
+                ProjectileLook.Bolt when tracer=>CombatArt.Shape.Round,
+                ProjectileLook.Bolt=>CombatArt.Shape.Bolt,
+                ProjectileLook.Shell=>CombatArt.Shape.Shell,
+                ProjectileLook.Orb=>CombatArt.Shape.Orb,
+                ProjectileLook.Cannonball=>CombatArt.Shape.Cannonball,
+                _=>CombatArt.Shape.Count
+            };
+            var mesh=shape==CombatArt.Shape.Count?null:CombatArt.Shared(shape);
+            if(geometry.sharedMesh!=mesh)geometry.sharedMesh=mesh;
         }
 
         internal bool IsPooled => pooled;
@@ -571,6 +532,7 @@ namespace RiskAI
             pooled = true;
             session = null;
             projectileId = -1;
+            tracer = false;
             visualOnly = false;
             gameObject.SetActive(false);
         }
@@ -584,6 +546,7 @@ namespace RiskAI
             duration = Mathf.Max(.01f, travelDuration);
             elapsed = 0;
             look = kind;
+            tracer = false;
             visualOnly = false;
             pooled = false;
             VisualFactory.ConfigureProjectile(this, look);
@@ -594,13 +557,14 @@ namespace RiskAI
         }
 
         /// <summary>Presentation-only flight (instant weapons, previews): no simulation projectile behind it.</summary>
-        public void InitVisual(Vector3 a,Vector3 b,ProjectileLook kind)
+        public void InitVisual(Vector3 a,Vector3 b,ProjectileLook kind,bool tracer=false)
         {
             session = null;
             projectileId = -1;
             from = a;
             to = b;
-            duration = Mathf.Clamp(Vector3.Distance(a, b) / 25f, .15f, .6f);
+            this.tracer=tracer;
+            duration = tracer ? .085f : Mathf.Clamp(Vector3.Distance(a, b) / 25f, .15f, .6f);
             elapsed = 0;
             look = kind;
             visualOnly = true;
@@ -635,7 +599,9 @@ namespace RiskAI
             }
 
             if (!visualOnly) { VisualFactory.Release(this); return; }
-            elapsed += Time.unscaledDeltaTime;
+            // Even a slow first frame must show the round between muzzle and target.
+            float step = Time.unscaledDeltaTime;
+            elapsed += tracer && elapsed == 0 ? Mathf.Min(step, duration * .5f) : step;
             SetPosition(elapsed / duration);
             if (elapsed >= duration) VisualFactory.Release(this);
         }
@@ -645,7 +611,7 @@ namespace RiskAI
         void SetPosition(float progress)
         {
             float t = Mathf.Clamp01(progress);
-            float arc = look == ProjectileLook.Shell ? Mathf.Lerp(1.6f, 3.4f, Mathf.Clamp01(Vector3.Distance(from, to) / 18f)) : .5f;
+            float arc = tracer ? 0f : look == ProjectileLook.Shell ? Mathf.Lerp(1.6f, 3.4f, Mathf.Clamp01(Vector3.Distance(from, to) / 18f)) : .5f;
             transform.position = Vector3.Lerp(from, to, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * arc;
             var direction = to - from + Vector3.up * Mathf.Cos(t * Mathf.PI) * Mathf.PI * arc;
             if (direction.sqrMagnitude > .0001f) transform.rotation = Quaternion.LookRotation(direction);
@@ -663,8 +629,9 @@ namespace RiskAI
         bool pooled;
         Profile profile;
         Vector3 baseScale;
-        Transform ring, sparks, runes;
-        Renderer coreRenderer, ringRenderer;
+        Transform wave;
+        MeshFilter coreMesh,waveMesh;
+        MeshRenderer coreRenderer,waveRenderer;
         internal bool IsPooled => pooled;
         internal void MarkRented() { pooled = false; }
         internal void PrepareForPool()
@@ -675,78 +642,57 @@ namespace RiskAI
             gameObject.SetActive(false);
         }
 
-        static Transform Part(Transform parent, PrimitiveType type, string name, Vector3 position, Vector3 scale)
-        {
-            var go = GameObject.CreatePrimitive(type); go.name = name; go.transform.SetParent(parent, false);
-            go.transform.localPosition = position; go.transform.localScale = scale;
-            var collider = go.GetComponent<Collider>(); if (collider) { collider.enabled = false; Object.Destroy(collider); }
-            var renderer = go.GetComponent<Renderer>(); renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
-            return go.transform;
-        }
-        void EnsureAppearance()
-        {
-            if (ring) return;
-            coreRenderer = GetComponent<Renderer>();
-            if (coreRenderer) { coreRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; coreRenderer.receiveShadows = false; }
-            ring = Part(transform, PrimitiveType.Cylinder, "Impact shock ring", Vector3.zero, new Vector3(1f, .045f, 1f));
-            ringRenderer = ring.GetComponent<Renderer>();
-            sparks = new GameObject("Impact sparks").transform; sparks.SetParent(transform, false);
-            Part(sparks, PrimitiveType.Cube, "Impact spark east", new Vector3(.28f, .09f, .04f), new Vector3(.52f, .035f, .04f));
-            Part(sparks, PrimitiveType.Cube, "Impact spark west", new Vector3(-.18f, .15f, -.06f), new Vector3(.035f, .42f, .035f));
-            runes = new GameObject("Mage rune shockwave").transform; runes.SetParent(transform, false);
-            for (int i = 0; i < 4; i++)
-            {
-                float angle = i * Mathf.PI * .5f;
-                var rune = Part(runes, PrimitiveType.Cube, "Arcane rune", new Vector3(Mathf.Cos(angle) * .38f, .025f, Mathf.Sin(angle) * .38f), new Vector3(.13f, .018f, .31f));
-                rune.localRotation = Quaternion.Euler(0, -i * 90, 0);
-            }
-            ring.gameObject.SetActive(false); sparks.gameObject.SetActive(false); runes.gameObject.SetActive(false);
-        }
-
         internal void Init(BattleSession owner, Vector3 point, Color color, float size, AttackKind attack)
         {
-            EnsureAppearance();
-            session = owner;
-            transform.position = point;
-            profile = attack == AttackKind.Magic ? Profile.Magic : attack == AttackKind.Siege ? Profile.Siege : Profile.Piercing;
-            lifetime = profile == Profile.Siege ? SiegeLifetime : Lifetime; remaining = lifetime;
-            baseScale = Vector3.one * size * (profile == Profile.Siege ? 1.45f : 1f); transform.localScale = baseScale;
-            var material = VisualFactory.Mat(color);
-            if (coreRenderer) coreRenderer.sharedMaterial = material;
-            if (ringRenderer) ringRenderer.sharedMaterial = material;
-            foreach (var renderer in sparks.GetComponentsInChildren<Renderer>()) renderer.sharedMaterial = material;
-            foreach (var renderer in runes.GetComponentsInChildren<Renderer>()) renderer.sharedMaterial = material;
-            ring.gameObject.SetActive(profile != Profile.Piercing);
-            sparks.gameObject.SetActive(profile != Profile.Magic);
-            runes.gameObject.SetActive(profile == Profile.Magic);
-            ring.localScale = profile == Profile.Siege ? new Vector3(.65f, .045f, .65f) : new Vector3(.42f, .025f, .42f);
-            pooled = false;
+            if(!coreMesh)coreRenderer=VisualFactory.EffectRenderer(gameObject,out coreMesh);
+            session=owner;
+            profile=attack==AttackKind.Magic?Profile.Magic:attack==AttackKind.Siege?Profile.Siege:Profile.Piercing;
+            lifetime=profile==Profile.Siege?SiegeLifetime:Lifetime;
+            remaining=lifetime;
+            baseScale=Vector3.one*size*(profile==Profile.Siege?1.45f:1f);
+            transform.SetPositionAndRotation(point,Quaternion.identity);
+            transform.localScale=baseScale;
+            var material=UnitArt.Palette(color);
+            coreRenderer.sharedMaterial=material;
+            coreMesh.sharedMesh=CombatArt.Shared(profile switch
+            {
+                Profile.Magic=>CombatArt.Shape.Arcane,
+                Profile.Siege=>CombatArt.Shape.Blast,
+                _=>CombatArt.Shape.Spark
+            });
+            if(profile!=Profile.Piercing)
+            {
+                if(!wave)
+                {
+                    wave=new GameObject("Impact wave").transform;
+                    wave.SetParent(transform,false);
+                    waveRenderer=VisualFactory.EffectRenderer(wave.gameObject,out waveMesh);
+                }
+                waveMesh.sharedMesh=CombatArt.Shared(profile==Profile.Magic?CombatArt.Shape.Runes:CombatArt.Shape.Shock);
+                waveRenderer.sharedMaterial=material;
+                wave.localRotation=Quaternion.identity;
+                wave.localScale=Vector3.one*.42f;
+                wave.gameObject.SetActive(true);
+            }
+            else if(wave)wave.gameObject.SetActive(false);
+            pooled=false;
             gameObject.SetActive(true);
         }
 
         void Update()
         {
-            if (session && (session.Paused || session.Winner >= 0)) return;
-            float delta = Time.unscaledDeltaTime;
-            remaining -= delta;
-            float t = Mathf.Clamp01(1 - remaining / lifetime);
-            transform.localScale = baseScale * Mathf.Lerp(1f, .24f, t);
-            if (ring && ring.gameObject.activeSelf)
-            {
-                float radius = profile == Profile.Siege ? Mathf.Lerp(.65f, 2.6f, 1 - (1 - t) * (1 - t)) : Mathf.Lerp(.42f, 1.28f, t);
-                ring.localScale = new Vector3(radius, profile == Profile.Siege ? .045f : .025f, radius);
-            }
-            if (sparks && sparks.gameObject.activeSelf)
-            {
-                sparks.localScale = Vector3.one * Mathf.Lerp(1f, .1f, t);
-                sparks.localRotation = Quaternion.Euler(0, t * 130f, 0);
-            }
-            if (runes && runes.gameObject.activeSelf)
-            {
-                runes.localScale = Vector3.one * Mathf.Lerp(.7f, 2.1f, t);
-                runes.localRotation = Quaternion.Euler(0, t * 145f, 0);
-            }
-            if (remaining <= 0) VisualFactory.Release(this);
+            if(session&&(session.Paused||session.Winner>=0))return;
+            remaining-=Time.unscaledDeltaTime;
+            if(remaining<=0){VisualFactory.Release(this);return;}
+            float t=1-remaining/lifetime;
+            float shrink=1-.8f*t;
+            transform.localScale=baseScale*shrink;
+            if(profile==Profile.Piercing)return;
+            // Counter the parent's shrink so the shock front expands throughout
+            // its lifetime, even as the central flash dies away.
+            float radius=Mathf.Lerp(.42f,profile==Profile.Siege?2.45f:1.55f,t*(2-t));
+            wave.localScale=new Vector3(radius/shrink,1,radius/shrink);
+            if(profile==Profile.Magic)wave.localRotation=Quaternion.Euler(0,t*95f,0);
         }
 
         void OnDestroy() { VisualFactory.Forget(this); }

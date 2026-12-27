@@ -31,7 +31,10 @@ namespace RiskAI
         readonly List<CombatTarget> splash = new List<CombatTarget>(128);
         int nextId,firstProjectileCreatedThisTick=int.MaxValue;
         public bool PresentationEnabled { get; set; } = true;
-        public int ActiveProjectileCount => projectiles.Count;
+        // Resolved entries stay in the physical list until the end of the pass.
+        // Feedback callbacks must see the logical count immediately.
+        int resolvedThisPass;
+        public int ActiveProjectileCount => projectiles.Count - resolvedThisPass;
         public int ResolvedProjectiles { get; private set; }
         public CombatWorld(BattleSession battle) { session = battle; }
         public void BeginSimulationTick() => firstProjectileCreatedThisTick=nextId+1;
@@ -92,67 +95,97 @@ namespace RiskAI
 
         public void Tick(float delta)
         {
-            for (int i = 0; i < projectiles.Count;)
+            // Compact survivors once, in launch order. Unread shots keep their
+            // original indices until visited, even during synchronous feedback.
+            int unread = 0;
+            try
             {
-                var shot = projectiles[i];
-                var target = session.FindTarget(shot.TargetId);
-                if (shot.Weapon.TracksTarget && target && target.IsAlive) shot.To = target.AimPoint;
-                // A shot launched by Soldier/Tower/Ship earlier in this simulation
-                // tick starts travelling on the next quantum instead of receiving a
-                // free 50 ms step immediately at release.
-                if(shot.Id>=firstProjectileCreatedThisTick){projectiles[i++]=shot;continue;}
-                shot.Elapsed += delta;
-                bool arrived;
-                if(shot.Weapon.Delivery==WeaponDelivery.Artillery)
-                    arrived=shot.Elapsed+.00001f>=shot.Duration;
-                else
+                while (unread < projectiles.Count)
                 {
-                    Vector3 remaining=shot.To-shot.Position;
-                    float step=shot.Weapon.ProjectileSpeed*delta;
-                    arrived=remaining.sqrMagnitude<=step*step+.000001f;
-                    shot.Position=arrived?shot.To:shot.Position+remaining.normalized*step;
-                }
-                if (!arrived) { projectiles[i++] = shot; continue; }
-                projectiles.RemoveAt(i);
-                projectileIndices.Remove(shot.Id);
-                for (int j = i; j < projectiles.Count; j++) projectileIndices[projectiles[j].Id] = j;
-                var source = session.FindTarget(shot.SourceId);
-                float radius = shot.Weapon.SmallDamageRadius;
-                if (!shot.Miss && shot.Weapon.HasSplash)
-                {
-                    // Resolve the primary by identity so a homing msplash shot cannot lose its
-                    // intended hit to spatial sampling around an elevated or freshly moved aim point.
-                    if (EligibleForSplash(shot, target))
+                    int i = unread;
+                    var shot = projectiles[i];
+                    var target = session.FindTarget(shot.TargetId);
+                    if (shot.Weapon.TracksTarget && target && target.IsAlive) shot.To = target.AimPoint;
+                    // A shot launched by Soldier/Tower/Ship earlier in this simulation
+                    // tick starts travelling on the next quantum instead of receiving a
+                    // free 50 ms step immediately at release.
+                    unread++;
+                    if(shot.Id>=firstProjectileCreatedThisTick){Keep(i,shot);continue;}
+                    shot.Elapsed += delta;
+                    bool arrived;
+                    if(shot.Weapon.Delivery==WeaponDelivery.Artillery)
+                        arrived=shot.Elapsed+.00001f>=shot.Duration;
+                    else
                     {
-                        Vector3 primaryOffset = target.AimPoint - shot.To;
-                        primaryOffset.y = 0;
-                        float primaryFactor = shot.Weapon.SplashFactor(primaryOffset.magnitude);
-                        if (primaryFactor > 0) ApplySplashAttack(target, shot.Damage * primaryFactor, shot, source);
+                        Vector3 remaining=shot.To-shot.Position;
+                        float step=shot.Weapon.ProjectileSpeed*delta;
+                        arrived=remaining.sqrMagnitude<=step*step+.000001f;
+                        shot.Position=arrived?shot.To:shot.Position+remaining.normalized*step;
                     }
-                    session.Spatial.Query(shot.To, radius, splash);
-                    // Stable resolution also protects simultaneous area deaths from registry mutation.
-                    splash.Sort(EntityOrder.Instance);
-                    for (int j = 0; j < splash.Count; j++)
-                    {
-                        var other = splash[j];
-                        if (other && other.EntityId == shot.TargetId) continue;
-                        if (!EligibleForSplash(shot, other)) continue;
-                        Vector3 offset = other.AimPoint - shot.To;
-                        offset.y = 0;
-                        float factor = shot.Weapon.SplashFactor(offset.magnitude);
-                        if (factor > 0) ApplySplashAttack(other, shot.Damage * factor, shot, source);
-                    }
-                }
-                else if (!shot.Miss && target && target.CanBeAttacked)
-                    target.ReceiveAttack(shot.Damage, shot.Attack, shot.Team, source);
-                ResolvedProjectiles++;
-                if (PresentationEnabled)
-                {
-                    VisualFactory.Impact(shot.To, shot.Attack, radius > 0 ? .75f : .32f);
-                    session.Feedback.RaiseImpact(shot.To, shot.Weapon.FeedbackAttack, radius, ImpactKind.Projectile, source);
+                    if (!arrived) { Keep(i,shot); continue; }
+                    projectileIndices.Remove(shot.Id);
+                    resolvedThisPass++;
+                    Resolve(shot, target);
                 }
             }
-            firstProjectileCreatedThisTick=int.MaxValue;
+            finally
+            {
+                // A damage or feedback callback may throw after removing a shot.
+                // Keep the unvisited tail (including any new shots) valid for the next tick.
+                if (resolvedThisPass > 0)
+                {
+                    for (int i = unread; i < projectiles.Count; i++) Keep(i, projectiles[i]);
+                    projectiles.RemoveRange(projectiles.Count - resolvedThisPass, resolvedThisPass);
+                    resolvedThisPass = 0;
+                }
+                firstProjectileCreatedThisTick = int.MaxValue;
+            }
+        }
+
+        void Resolve(Projectile shot, CombatTarget target)
+        {
+            var source = session.FindTarget(shot.SourceId);
+            float radius = shot.Weapon.SmallDamageRadius;
+            if (!shot.Miss && shot.Weapon.HasSplash)
+            {
+                // Resolve the primary by identity so a homing msplash shot cannot lose its
+                // intended hit to spatial sampling around an elevated or freshly moved aim point.
+                if (EligibleForSplash(shot, target))
+                {
+                    Vector3 primaryOffset = target.AimPoint - shot.To;
+                    primaryOffset.y = 0;
+                    float primaryFactor = shot.Weapon.SplashFactor(primaryOffset.magnitude);
+                    if (primaryFactor > 0) ApplySplashAttack(target, shot.Damage * primaryFactor, shot, source);
+                }
+                session.Spatial.Query(shot.To, radius, splash);
+                // Stable resolution also protects simultaneous area deaths from registry mutation.
+                splash.Sort(EntityOrder.Instance);
+                for (int j = 0; j < splash.Count; j++)
+                {
+                    var other = splash[j];
+                    if (other && other.EntityId == shot.TargetId) continue;
+                    if (!EligibleForSplash(shot, other)) continue;
+                    Vector3 offset = other.AimPoint - shot.To;
+                    offset.y = 0;
+                    float factor = shot.Weapon.SplashFactor(offset.magnitude);
+                    if (factor > 0) ApplySplashAttack(other, shot.Damage * factor, shot, source);
+                }
+            }
+            else if (!shot.Miss && target && target.CanBeAttacked)
+                target.ReceiveAttack(shot.Damage, shot.Attack, shot.Team, source);
+            ResolvedProjectiles++;
+            if (PresentationEnabled)
+            {
+                VisualFactory.Impact(shot.To, shot.Attack, radius > 0 ? .75f : .32f);
+                session.Feedback.RaiseImpact(shot.To, shot.Weapon.FeedbackAttack, radius, ImpactKind.Projectile, source);
+            }
+        }
+
+        void Keep(int index,Projectile shot)
+        {
+            int destination=index-resolvedThisPass;
+            projectiles[destination]=shot;
+            if(destination!=index)projectileIndices[shot.Id]=destination;
         }
 
         static Vector3 ArcPosition(Vector3 from,Vector3 to,float progress)

@@ -1,11 +1,10 @@
-# Riesgus · v0.37.0
+# Riesgus · v0.38.0
 
-Juega en **[riesgus.com](https://riesgus.com)**, publicado como Riesgus v0.37.0
-(`20261226T044721Z-v0370-a7119c6`). Fronteras naturales en Europa y el Nuevo Mundo, y área del país clara al pulsar su bandera.
-Pasan 338 pruebas EditMode y 335 PlayMode; los 10 archivos públicos coinciden con sus hashes
-([validación v0.37](docs/VALIDATION-RIESGUS-v0.37.md)).
-Sigue pendiente la prueba con touchpad y móvil físicos.
-[Validación v0.30](docs/VALIDATION-RIESGUS-v0.30.md) · [Mediciones de rendimiento](docs/audits/PERFORMANCE-PARETO-v0.28.md).
+Juega en **[riesgus.com](https://riesgus.com)**. La v0.38 distingue mejor a los mandos de tierra y mar, separa las trazadoras de los virotes y reduce el coste de las salvas simultáneas.
+[Comparación de caballería](docs/audits/unit-art/caballeria-v038.jpg) · [Proyectiles e impactos](docs/audits/unit-art/proyectiles-v038.jpg) · [Pruebas y mediciones](docs/VALIDATION-RIESGUS-v0.38.md).
+
+Siguen pendientes las pruebas con móvil y panel táctil físicos.
+[Validación v0.37](docs/VALIDATION-RIESGUS-v0.37.md) · [Validación v0.30](docs/VALIDATION-RIESGUS-v0.30.md) · [Mediciones de rendimiento](docs/audits/PERFORMANCE-PARETO-v0.28.md).
 
 Prototipo RTS local de conquista por ciudades, inspirado en mapas Risk de Warcraft III. Unity 6.7 LTS (6000.7.1f1), URP y arte propio/CC0. Abre **Play-Riesgus.cmd** para jugar la compilación local. Al clonar el repositorio, genera primero el ejecutable con `scripts/Unity.ps1 -Action Build`.
 
@@ -44,6 +43,8 @@ La v0.35.0 pasa a Unity 6.7 LTS. Corrige la línea recta del mar en el borde del
 La v0.36.0 rehace los menús y el terreno. La pantalla inicial muestra cada mapa con una vista real, agrupa las opciones y se adapta al móvil en vertical y apaisado. Abrir el menú detiene la batalla y cerrarlo la reanuda; salir o reiniciar pide confirmación, y el resultado trae estadísticas, clasificación y revancha. En el terreno, las costas importadas se dibujan con una línea suave (`ImportedShoreline`, sólo visual: navegación y colisión siguen leyendo el original), con aguas claras y espuma; la hierba, la tierra y la arena se unen con bordes irregulares, y hay más matas y flores.
 
 La v0.37.0 hace visibles las fronteras de los mapas importados: tono de suelo por país, ríos y cordilleras donde los hay de verdad y arboledas en el resto (`NaturalBorders`). Al pulsar la bandera, la tienda o la hoguera de un país, su área queda iluminada y el resto se oscurece.
+
+La v0.38.0 reúne la revisión de las [unidades](docs/audits/unit-art/unidades.jpg) y el [fusilero de élite](docs/audits/unit-art/fusilero.jpg) con nuevos retratos de caballería, trazadoras para las armas de fuego e impactos distintos para perforación, magia y asedio. Los efectos comparten mallas y el combate procesa las llegadas simultáneas en una sola pasada.
 
 La configuración vive en una escena inicial separada: permite elegir los cuatro mapas, 2–16 jugadores, reparto, semilla y dificultad sin crear terreno, NavMesh ni una sesión. Al pulsar **Iniciar** carga Las Marcas y aplica la configuración elegida. Las capturas y pruebas automatizadas omiten esa pantalla.
 

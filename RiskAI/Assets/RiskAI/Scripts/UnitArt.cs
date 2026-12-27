@@ -11,7 +11,7 @@ namespace RiskAI
         internal enum Cell
         {
             Coat, CoatDark, Steel, Iron, Team, Gold, Leather, Wood, Black, TeamDark, Cream, Navy,
-            Hoof, Plume, Skin, Bronze, Edge, Hair, Russet, Rose, Pearl, Slate, Aqua, Night, Oak, Count
+            Hoof, Plume, Skin, Bronze, Edge, Hair, Russet, Rose, Pearl, Slate, Aqua, Night, Oak, Ember, Mist, Amethyst, Count
         }
 
         static readonly Dictionary<(UnitKind,Color),Material> materials=new();
@@ -62,12 +62,15 @@ namespace RiskAI
             pixels[(int)Cell.Aqua]=new Color(.13f,.87f,.82f);
             pixels[(int)Cell.Night]=new Color(.10f,.13f,.18f);
             pixels[(int)Cell.Oak]=new Color(.49f,.26f,.13f);
+            pixels[(int)Cell.Ember]=new Color(1f,.31f,.056f);
+            pixels[(int)Cell.Mist]=new Color(.6f,.63f,.67f);
+            pixels[(int)Cell.Amethyst]=new Color(.46f,.28f,.95f);
             for(int i=(int)Cell.Count;i<32;i++)pixels[i]=Color.magenta;
-            // RISKAI_SHARED_ASSET: bounded unit palette cache keyed by kind x 16 teams (Reset).
+            // RISKAI_SHARED_ASSET: unit teams and the fixed effect colours (Reset).
             var texture=new Texture2D(32,1,TextureFormat.RGBA32,false,false){name="Unit palette "+kind+" "+teamColor,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
             texture.SetPixels(pixels);texture.Apply(false,true);
             var template=Resources.Load<Material>("RiskAILit");
-            var material=template?new Material(template):new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); // RISKAI_SHARED_ASSET: bounded unit material cache keyed by kind x 16 teams.
+            var material=template?new Material(template):new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); // RISKAI_SHARED_ASSET: unit teams and fixed effect colours.
             material.name="Regiment · "+kind+" · "+teamColor;
             material.color=Color.white;material.mainTexture=texture;
             if(material.HasProperty("_BaseMap"))material.SetTexture("_BaseMap",texture);
@@ -100,6 +103,19 @@ namespace RiskAI
 
             public void Band(float y,float height,float lower,float upper,Cell cell,int sides=12) =>
                 Tube(new(0,y,0),new(0,y+height,0),lower,upper,sides,cell,true);
+
+            // A thin, double-sided vane, e.g. the two crossed fins of a quarrel.
+            public void Vane(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Cell cell)
+            {
+                var normal=Vector3.Cross(b-a,d-a).normalized;
+                for(int s=-1;s<=1;s+=2)
+                {
+                    var face=s*normal;
+                    int start=Add(a,face,cell);
+                    Add(b,face,cell);Add(c,face,cell);Add(d,face,cell);
+                    Tri(start,start+1,start+2,face);Tri(start,start+2,start+3,face);
+                }
+            }
 
             // Painted hull stripe. Only the side facing away from the hull is visible.
             public void Stripe(Vector3 a,Vector3 b,float width,Vector3 outside,Cell cell)
@@ -134,14 +150,7 @@ namespace RiskAI
                     {
                         var a=Rim(i,lo);var b=Rim(i+1,lo);
                         var c=Rim(i+1,hi);var d=Rim(i,hi);
-                        var normal=Vector3.Cross(b-a,d-a).normalized;
-                        for(int sign=-1;sign<=1;sign+=2)
-                        {
-                            var face=sign*normal;
-                            int start=Add(a,face,colour);
-                            Add(b,face,colour);Add(c,face,colour);Add(d,face,colour);
-                            Tri(start,start+1,start+2,face);Tri(start,start+2,start+3,face);
-                        }
+                        Vane(a,b,c,d,colour);
                     }
                 }
                 Oval(P(0,.466f,.614f),scale*new Vector3(.162f,.185f,.095f),Cell.Team);
