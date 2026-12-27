@@ -29,7 +29,7 @@ namespace RiskAI
             var root=new GameObject("Ship model").transform;root.SetParent(parent,false);
             ref readonly var type=ref UnitCatalog.Get(kind);var hull=type.Hull;
             root.localScale=Vector3.one*hull.Scale;
-            var kit=new ShipKit(root,GeneratedResourceOwner.For(parent),team);
+            var kit=new ShipKit(root,GeneratedResourceOwner.For(parent),team,kind);
             switch(hull.Model)
             {
                 case ShipModel.Frigate: Frigate(kit,hull.Length,hull.Beam); break;
@@ -48,11 +48,10 @@ namespace RiskAI
         static void Frigate(ShipKit k,float length,float width)
         {
             k.Hull(length,width,.78f,.36f,.05f,.62f,.2f,Oak);
-            k.Rails(length,width,.78f,.2f,Gold);
             k.Box("Gun cabin",new(0,1.02f,-length*.04f),new(width*.7f,.48f,length*.36f),k.TeamTint(.25f));
             k.Box("Gun cabin roof trim",new(0,1.28f,-length*.04f),new(width*.74f,.06f,length*.38f),Gold,false);
             for(int side=-1;side<=1;side+=2)for(int i=0;i<2;i++)
-                k.Cannon(new(side*width*.36f,1.0f,-length*.12f+i*length*.18f),new(side,0,0),.5f,.09f,Iron);
+                k.Cannon(new(side*width*.36f,1.0f,-length*.12f+i*length*.18f),new(side,0,0),.5f,.09f);
             float[] masts={length*.3f,length*.02f,-length*.26f},heights={3.5f,4.2f,3.3f};
             for(int i=0;i<3;i++)
             {
@@ -68,23 +67,22 @@ namespace RiskAI
         {
             width*=1.2f;
             k.Hull(length,width,1.02f,.42f,.22f,.86f,.1f,DarkOak);
-            k.Rails(length,width,1.02f,.1f,DarkOak);
             for(int side=-1;side<=1;side+=2)for(int i=0;i<6;i++)
                 k.Spike(new(side*width*.5f,1.08f,-length*.34f+i*length*.13f),new(side*.7f,1,0),.09f,.34f,Gold);
             k.Spike(new(0,.42f,length*.52f),Vector3.forward,.26f,1.1f,Iron);
             k.Box("Raised gun deck",new(0,1.26f,length*.02f),new(width*.78f,.34f,length*.34f),DarkOak);
-            for(int i=-1;i<=1;i++)k.Cannon(new(i*.42f,1.52f,length*.14f),Vector3.forward,.62f,.12f,Iron);
+            for(int i=-1;i<=1;i++)k.Cannon(new(i*.42f,1.52f,length*.14f),Vector3.forward,.62f,.12f);
             for(int side=-1;side<=1;side+=2)
             {
-                k.Cannon(new(side*width*.42f,1.2f,-length*.08f),new(side,0,0),.46f,.11f,Iron);
-                var wheel=VisualFactory.Shape(k.Root,PrimitiveType.Cylinder,"Spiked side wheel",new(side*width*.54f,.72f,-length*.2f),new(.95f,.06f,.95f),new Color(.24f,.42f,.2f));
-                wheel.transform.localRotation=Quaternion.Euler(0,0,90);
+                k.Cannon(new(side*width*.42f,1.2f,-length*.08f),new(side,0,0),.46f,.11f);
+                var wheel=k.Detail("Spiked side wheel",new(side*width*.54f,.72f,-length*.2f),FleetDetails.Paddle);
+                wheel.localRotation=Quaternion.Euler(0,0,90);
             }
             foreach(float z in new[]{length*.2f,-length*.18f})
             {
                 var top=k.Mast(new(0,1.02f,z),3.2f,0,.13f);
                 k.SquareSail(new(0,top.y-1.95f,z+.12f),width*1.35f,width*1.15f,1.75f,.42f,0,k.TeamTint(.1f));
-                k.Box("Skull emblem",new(0,top.y-1.05f,z+.62f),new(.44f,.46f,.04f),Bone,false);
+                k.Detail("Skull emblem",new(0,top.y-1.05f,z+.56f),FleetDetails.Skull);
                 k.Spar(new(-width*.7f,top.y-.2f,z+.12f),new(width*.7f,top.y-.2f,z+.12f),.08f,DarkOak);
                 k.Pennant(top);
             }
@@ -95,14 +93,13 @@ namespace RiskAI
         {
             width*=1.1f;
             k.Hull(length,width,1.08f,.46f,.12f,.8f,.32f,Gold*.95f);
-            k.Rails(length,width,1.08f,.32f,DarkOak);
             k.Box("Stern castle",new(0,1.55f,-length*.36f),new(width*.88f,.86f,length*.2f),DarkOak);
             k.Box("Stern castle gold rail",new(0,2.0f,-length*.36f),new(width*.92f,.08f,length*.22f),Gold,false);
             k.Spike(new(0,.44f,length*.5f),Vector3.forward,.3f,.9f,Gold);
-            k.Box("Lion head",new(0,1.5f,length*.28f),new(.62f,.58f,.5f),Gold,false);
-            k.Cannon(new(0,1.5f,length*.33f),Vector3.forward,1.3f,.2f,Gold);
+            k.Detail("Lion head",new(0,1.5f,length*.28f),FleetDetails.SeaLion);
+            k.Cannon(new(0,1.5f,length*.33f),Vector3.forward,1.3f,.2f);
             for(int side=-1;side<=1;side+=2)for(int i=0;i<3;i++)
-                k.Cannon(new(side*width*.46f,.92f,-length*.2f+i*length*.16f),new(side,0,0),.52f,.1f,Iron);
+                k.Cannon(new(side*width*.46f,.92f,-length*.2f+i*length*.16f),new(side,0,0),.52f,.1f);
             float[] masts={length*.17f,-length*.03f,-length*.22f},heights={4.4f,5.1f,4.0f};
             for(int i=0;i<3;i++)
             {
@@ -120,10 +117,9 @@ namespace RiskAI
         static void Transport(ShipKit k,float length,float width)
         {
             k.Hull(length,width,.72f,.34f,.1f,.7f,.24f,Oak);
-            k.Rails(length,width,.72f,.24f,DarkOak);
             k.Box("Cargo hut",new(0,1.02f,-length*.12f),new(width*.62f,.56f,length*.3f),DarkOak);
             k.Roof("Canvas cargo roof",new(0,1.3f,-length*.12f),width*.72f,length*.32f,.34f,Canvas);
-            for(int i=0;i<4;i++)k.Box("Cargo bale",new((i%2-.5f)*width*.42f,.96f,(i<2?length*.3f:-length*.36f)),new(.42f,.36f,.4f),new Color(.78f,.6f,.36f));
+            for(int i=0;i<4;i++)k.Detail("Cargo bale",new((i%2-.5f)*width*.42f,.96f,(i<2?length*.3f:-length*.36f)),FleetDetails.Cargo);
             var top=k.Mast(new(0,.72f,length*.08f),4.6f,0,.14f);
             // A long diagonal yard carries the lateen sail from low at the bow to high over the stern.
             Vector3 yardLow=new(0,1.35f,length*.46f),yardHigh=top+new Vector3(0,-.1f,-length*.34f);
@@ -136,10 +132,9 @@ namespace RiskAI
         static void ArmoredTransport(ShipKit k,float length,float width)
         {
             k.Hull(length,width,.58f,.3f,.32f,.78f,.08f,DarkOak);
-            VisualFactory.Shape(k.Root,PrimitiveType.Sphere,"Riveted iron shell",new(0,.7f,length*.06f),new(width*.94f,.86f,length*.72f),new Color(.44f,.48f,.53f));
-            for(int i=0;i<4;i++)k.Box("Iron plate rib",new(0,1.06f,-length*.2f+i*length*.16f),new(width*.66f,.08f,.12f),Iron,false);
+            k.Detail("Riveted iron shell",new(0,.7f,length*.06f),FleetDetails.Shell).localScale=new(width*.94f,.86f,length*.72f);
             k.Box("Hide awning",new(0,1.04f,-length*.3f),new(width*.74f,.46f,length*.24f),k.TeamTint(.2f));
-            VisualFactory.Shape(k.Root,PrimitiveType.Sphere,"Bow skull",new(0,.78f,length*.45f),new(.42f,.38f,.4f),Bone);
+            k.Detail("Bow skull",new(0,.78f,length*.45f),FleetDetails.Skull);
             for(int side=-1;side<=1;side+=2)
             {
                 for(int i=0;i<4;i++)
@@ -157,7 +152,11 @@ namespace RiskAI
         {
             public readonly Transform Root;readonly GeneratedResourceOwner resources;readonly int team;
             readonly Dictionary<Color,Material> cloth=new Dictionary<Color,Material>();
-            public ShipKit(Transform root,GeneratedResourceOwner owner,int team){Root=root;resources=owner;this.team=team;}
+            readonly UnitKind kind;
+            public ShipKit(Transform root,GeneratedResourceOwner owner,int team,UnitKind kind)
+            {
+                Root=root;resources=owner;this.team=team;this.kind=kind;
+            }
 
             public Color TeamTint(float whiten)=>Color.Lerp(VisualFactory.TeamMaterialColor(team),Color.white,whiten);
 
@@ -188,16 +187,20 @@ namespace RiskAI
                 return top;
             }
 
-            public void Pennant(Vector3 top)
+            public Transform Detail(string name,Vector3 position,System.Action<UnitArt.Builder> build)
             {
-                var flag=VisualFactory.Shape(Root,PrimitiveType.Cube,"Team pennant",top+new Vector3(0,-.12f,-.36f),new(.03f,.24f,.7f),TeamTint(0));
-                flag.transform.localRotation=Quaternion.Euler(0,0,0);
+                var part=UnitArt.Fit(Root,name,TeamTint(0),build);
+                part.localPosition=position;
+                return part;
             }
 
-            public void Cannon(Vector3 position,Vector3 direction,float length,float radius,Color color)
+            public void Pennant(Vector3 top) => Detail("Team pennant",top,FleetDetails.Pennant);
+
+            public void Cannon(Vector3 position,Vector3 direction,float length,float radius)
             {
-                var barrel=VisualFactory.Shape(Root,PrimitiveType.Cylinder,"Ship cannon",position+direction.normalized*length*.5f,new(radius*2,length*.5f,radius*2),color);
-                barrel.transform.localRotation=Quaternion.FromToRotation(Vector3.up,direction);
+                var barrel=Detail("Ship cannon",position,FleetDetails.Gun);
+                barrel.localRotation=Quaternion.FromToRotation(Vector3.up,direction);
+                barrel.localScale=new(radius,length,radius);
             }
 
             public void Spike(Vector3 position,Vector3 direction,float radius,float length,Color color)
@@ -236,6 +239,7 @@ namespace RiskAI
                     for(int p=0;p<4;p++){t.Add(a+p);t.Add(a+p+1);t.Add(n+p);t.Add(a+p+1);t.Add(n+p+1);t.Add(n+p);}
                     int l=i*2;deckT.Add(l);deckT.Add(l+2);deckT.Add(l+1);deckT.Add(l+2);deckT.Add(l+3);deckT.Add(l+1);
                 }
+                Detail(kind+" gunwales",Vector3.zero,b=>Rails(b,v,stations));
                 // Transom and bow caps, both faces: the stern is flat, the bow nearly closed.
                 foreach(int station in new[]{0,stations})
                 {
@@ -248,15 +252,23 @@ namespace RiskAI
                 Part("Planked deck",planks,WorldArt.Painted(2,Deck));
             }
 
-            /// <summary>Gunwale rails along both sides, following the same sheer as the hull.</summary>
-            public void Rails(float length,float width,float deck,float sheer,Color color)
+            // Sample the gunwale from the actual hull profile. Both rails, deck
+            // posts and the waterline strake share one renderer on each vessel.
+            static void Rails(UnitArt.Builder b,List<Vector3> hull,int stations)
             {
-                const int pieces=6;
-                for(int side=-1;side<=1;side+=2)for(int i=0;i<pieces;i++)
+                for(int s=0;s<2;s++)
                 {
-                    float u0=.08f+i*.8f/pieces,u1=u0+.8f/pieces;
-                    Vector3 Point(float u){float shape=u<.45f?1:Mathf.Lerp(1,.4f,(u-.45f)/.55f);return new(side*width*.47f*shape,deck+sheer*(2*u-1)*(2*u-1)+.05f,Mathf.Lerp(-length*.5f,length*.5f,u));}
-                    Spar(Point(u0),Point(u1),.09f,color);
+                    Vector3 Edge(int i)=>hull[5*i+4*s];
+                    var outside=s==0?Vector3.left:Vector3.right;
+                    Vector3 Lower(int i)=>Vector3.Lerp(Edge(i),hull[5*i+1+2*s],.63f)+outside*.012f;
+                    for(int i=0;i<stations;i+=2)
+                    {
+                        b.Tube(Edge(i),Edge(i+2),.052f,.052f,3,UnitArt.Cell.Bronze);
+                        b.Tube(Edge(i)+Vector3.up*.14f,Edge(i+2)+Vector3.up*.14f,.029f,.029f,4,UnitArt.Cell.Gold);
+                        b.Tube(Edge(i),Edge(i)+Vector3.up*.15f,.037f,.031f,3,UnitArt.Cell.Wood);
+                    }
+                    for(int i=0;i<stations;i++)
+                        b.Stripe(Lower(i),Lower(i+1),.062f,outside,UnitArt.Cell.Team);
                 }
             }
 
