@@ -127,7 +127,7 @@ namespace RiskAI
                 if(run){if(anim["Running_A"])anim["Running_A"].speed=GaitPolicy.RunPlayback(smoothedSpeed,heightRatio);Play("Running_A",.2f);}
                 else{anim["Walking_A"].speed=GaitPolicy.WalkPlayback(smoothedSpeed,heightRatio);Play("Walking_A",.2f);}
             }
-            else Play(soldier.CurrentTarget&&weapon.Equipped?"2H_Ranged_Aiming":
+            else Play(soldier.CurrentTarget&&(soldier.Kind is UnitKind.Archer or UnitKind.EliteRifleman)?"2H_Ranged_Aiming":
                 soldier.CurrentTarget&&soldier.Kind==Core.UnitKind.MarinePrivate?"1H_Ranged_Aiming":"Idle",.15f);
         }
     }

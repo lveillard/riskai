@@ -83,9 +83,8 @@ namespace RiskAI
                     coif.localScale=Vector3.one*1.435f;
                     var staff=Bone("2H_Staff");
                     if(staff)staff.gameObject.SetActive(false);
-                    Fit(hand,"Restoration staff",tint,Restoration);
                     Fit(chest,"Apothecary mantle",tint,Satchel);
-                    break;
+                    return Fit(hand,"Restoration staff",tint,Restoration);
             }
             return null;
         }
@@ -324,16 +323,24 @@ namespace RiskAI
 
         static void Restoration(Builder b)
         {
-            b.Tube(new(0,-.753f,0),new(0,.77f,0),.044f,.052f,8,Oak,true);
-            b.Band(-.76f,.116f,.066f,.054f,Gold);
-            b.Band(.563f,.182f,.066f,.091f,Gold);
-            b.Band(.73f,.074f,.104f,.104f,Navy);
+            // The staff carries the healer's height above the coif. The shaft
+            // curves away from the face and the open crown faces the battleground.
+            b.Tube(new(0,-.54f,0),new(0,.82f,0),.044f,.054f,8,Oak,true);
+            b.Band(-.56f,.103f,.061f,.059f,Gold);
+            b.Band(.70f,.122f,.064f,.072f,Gold);
+            b.Tube(new(0,.80f,0),new(0,1.44f,.14f),.054f,.05f,8,Oak);
+            b.Tube(new(0,1.43f,.14f),new(0,2.1f,.14f),.05f,.06f,8,Oak);
+            b.Tube(new(0,1.94f,.14f),new(0,2.14f,.14f),.068f,.128f,9,Gold,true);
+            b.Tube(new(0,2.09f,.14f),new(0,2.18f,.14f),.137f,.14f,9,Team,true);
             for(int s=-1;s<=1;s+=2)
             {
-                b.Tube(new(0,.75f,0),new(0,.913f,s*.159f),.048f,.036f,7,Gold);
-                b.Tube(new(0,.913f,s*.159f),new(0,1.088f,s*.119f),.037f,.009f,7,Edge);
+                var basePoint=new Vector3(0,2.14f,.14f);
+                var bend=basePoint+new Vector3(0,.226f,s*.254f);
+                var end=basePoint+new Vector3(0,.52f,s*.187f);
+                b.Tube(basePoint,bend,.074f,.052f,7,Gold);
+                b.Tube(bend,end,.054f,.009f,7,Edge);
             }
-            b.Oval(new(0,.959f,0),new(.201f,.271f,.201f),Aqua);
+            b.Oval(new(0,2.45f,.14f),new(.315f,.422f,.315f),Aqua);
         }
 
         static void Mantle(Builder b)

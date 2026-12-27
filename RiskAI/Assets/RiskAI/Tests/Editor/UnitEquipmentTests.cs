@@ -39,6 +39,11 @@ namespace RiskAI.Tests
                 }
                 Assert.That(minY,Is.EqualTo(0).Within(.025f),kind+" floats or sinks at rest");
                 float target=UnitCatalog.Get(kind).StandingHeight;
+                if(kind==UnitKind.Medic)
+                {
+                    var head=model.GetComponentsInChildren<Transform>().Single(t=>t.name=="head");
+                    Assert.That(head.position.y,Is.LessThan(target*.42f),"The staff should provide the healer's extra height.");
+                }
                 if(target>0)
                 {
                     float height=ModelMetrics.Measure(model.transform).size.y*model.transform.lossyScale.y;

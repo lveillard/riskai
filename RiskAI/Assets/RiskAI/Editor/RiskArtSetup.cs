@@ -117,7 +117,7 @@ namespace RiskAI.Editor
                     var model=Object.Instantiate(prefab,root.transform,false);
                     model.transform.localScale*=VisualMetrics.UnitScale;
                     var weapon=UnitVariantViews.PreparePrefab(model,kind,0);
-                    weapon.Aim(1);
+                    if(kind!=UnitKind.Medic)weapon.Aim(1);
                 }
                 RenderPortrait(root,root.GetComponentInChildren<Animation>(),unit.PortraitName,kind);
             }
