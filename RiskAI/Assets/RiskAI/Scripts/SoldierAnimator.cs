@@ -28,8 +28,12 @@ namespace RiskAI
     {
         Soldier soldier;Animation anim;string current,attackClip,hitClip;bool dead;
         float smoothedSpeed,hitUntil,heightRatio=1;bool hasWalk;
-        public void Initialize(Soldier owner,GameObject model)
+        UnitVariantViews.LongWeapon weapon;
+        float aimWeight;
+
+        public void Initialize(Soldier owner,GameObject model,UnitVariantViews.LongWeapon longWeapon=default)
         {
+            weapon=longWeapon;
             soldier=owner;anim=model.GetComponentInChildren<Animation>();
             foreach(AnimationState state in anim)state.wrapMode=WrapMode.Loop;
             hasWalk=anim["Walking_A"];heightRatio=GaitPolicy.HeightRatio(owner.Kind);
@@ -37,6 +41,7 @@ namespace RiskAI
         }
         public void ResetForReuse()
         {
+            aimWeight=0;weapon.Aim(0);
             dead=false;current=attackClip=hitClip=null;smoothedSpeed=0;hitUntil=0;
             if(soldier)heightRatio=GaitPolicy.HeightRatio(soldier.Kind);
             if(anim){foreach(AnimationState state in anim){state.time=0;state.speed=1;state.wrapMode=WrapMode.Loop;}Play("Idle",.01f);}
@@ -61,6 +66,7 @@ namespace RiskAI
             if(!anim||string.IsNullOrEmpty(attackClip)||!anim[attackClip])return;
             var state=anim[attackClip];state.speed=0;
             state.time=state.length*UnitCatalog.Get(soldier.Kind).AttackContact;
+            aimWeight=1;weapon.Aim(1);
             anim.Sample();
         }
         public void CancelStrike()
@@ -93,6 +99,13 @@ namespace RiskAI
         {
             if(dead||!soldier||!anim||BattleSession.Current && (BattleSession.Current.Paused || BattleSession.Current.Winner>=0))return;
             float attackProgress=soldier.AttackPresentationProgress;
+            if(weapon.Equipped)
+            {
+                bool firing=attackProgress>=0&&attackClip!=null;
+                float target=firing||current=="2H_Ranged_Aiming"?1:0;
+                float weight=sampleImmediately?target:Mathf.MoveTowards(aimWeight,target,Time.deltaTime*14);
+                if(weight!=aimWeight){aimWeight=weight;weapon.Aim(weight);}
+            }
             if(attackProgress>=0&&attackClip!=null&&anim[attackClip])
             {
                 current=attackClip;anim[attackClip].speed=0;anim[attackClip].time=anim[attackClip].length*attackProgress;
@@ -114,7 +127,7 @@ namespace RiskAI
                 if(run){if(anim["Running_A"])anim["Running_A"].speed=GaitPolicy.RunPlayback(smoothedSpeed,heightRatio);Play("Running_A",.2f);}
                 else{anim["Walking_A"].speed=GaitPolicy.WalkPlayback(smoothedSpeed,heightRatio);Play("Walking_A",.2f);}
             }
-            else Play(soldier.CurrentTarget&&soldier.Kind==Core.UnitKind.Archer?"2H_Ranged_Aiming":
+            else Play(soldier.CurrentTarget&&(soldier.Kind is UnitKind.Archer or UnitKind.EliteRifleman)?"2H_Ranged_Aiming":
                 soldier.CurrentTarget&&soldier.Kind==Core.UnitKind.MarinePrivate?"1H_Ranged_Aiming":"Idle",.15f);
         }
     }

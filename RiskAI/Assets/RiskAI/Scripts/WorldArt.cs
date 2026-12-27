@@ -185,6 +185,31 @@ namespace RiskAI
             scaffold=new GameObject("Scaffolding");scaffold.transform.SetParent(root,false);
             for(int s=-1;s<=1;s+=2){Beam(scaffold.transform,new Vector3(s*1.3f,0,-1.3f),new Vector3(s*1.3f,4,-1.3f));Block(scaffold.transform,"Scaffold",new Vector3(0,s==1?2.8f:1.2f,-1.3f),new Vector3(3,.16f,.6f),2);}
         }
+        static void GalleryTrim(UnitArt.Builder b)
+        {
+            // Rings outside the shaft only. The gallery remains open for its occupants.
+            for(int i=0;i<12;i++)
+            {
+                float a=i*30;
+                var dir=Quaternion.Euler(0,a,0)*Vector3.forward;
+                var next=Quaternion.Euler(0,a+30,0)*Vector3.forward;
+                void Course(float y,float r,float w,UnitArt.Cell cell) =>
+                    b.Tube(dir*r+Vector3.up*y,next*r+Vector3.up*y,w,w,5,cell);
+                Course(5.71f,.965f,.041f,UnitArt.Cell.Bronze);
+                Course(6.31f,1.185f,.048f,UnitArt.Cell.Gold);
+                if(i%3==0)
+                    b.Block(dir*1.196f+Vector3.up*6.418f,new(.169f,.169f,.049f),UnitArt.Cell.Gold,0,a,45);
+            }
+            var tip=Vector3.up*(TowerArt.RoofBase+TowerArt.RoofHeight);
+            for(int i=0;i<5;i++)
+            {
+                var eave=Quaternion.Euler(0,72*i,0)*Vector3.forward*TowerArt.RoofRadius+Vector3.up*TowerArt.RoofBase;
+                b.Tube(eave,tip,.042f,.019f,4,UnitArt.Cell.Bronze);
+            }
+            b.Tube(tip-Vector3.up*.29f,tip+Vector3.up*.12f,.189f,.048f,8,UnitArt.Cell.Gold,true);
+            b.Tube(Vector3.up*TowerArt.MastTop,Vector3.up*(TowerArt.MastTop+.24f),.105f,0,6,UnitArt.Cell.Gold);
+        }
+
         static void IntegratedTower(Transform root,int team,out GameObject upper,out GameObject scaffold,out Renderer banner)
         {
             var model=new GameObject("Integrated tower architecture");model.transform.SetParent(root,false);
@@ -197,6 +222,7 @@ namespace RiskAI
             TowerPart(upper.transform,"Integrated stone turret",TowerArt.Stone,Painted(0));
             TowerPart(upper.transform,"Integrated arrow slits",TowerArt.ArrowSlits,VisualFactory.Mat(new Color(.045f,.04f,.035f)));
             TowerPart(upper.transform,"Faction roof",TowerArt.Roof,RoofMaterial(team));
+            UnitArt.Fit(upper.transform,"Gallery cornice",VisualFactory.TeamMaterialColor(team),GalleryTrim);
             float roofTip=TowerArt.RoofBase+TowerArt.RoofHeight;
             Beam(upper.transform,new Vector3(0,roofTip-.25f,0),new Vector3(0,TowerArt.MastTop,0),.08f);
             TowerPart(upper.transform,"Faction pennant",TowerArt.Pennant,RoofMaterial(team)).shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;

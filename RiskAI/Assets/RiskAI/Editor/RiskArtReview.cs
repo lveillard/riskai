@@ -277,12 +277,7 @@ namespace RiskAI.Editor
             var prefab=Resources.Load<GameObject>("Units/"+UnitCatalog.Get(kind).Model);if(!prefab)return;
             var model=UnityEngine.Object.Instantiate(prefab,holder,false);
             model.transform.localScale*=VisualMetrics.UnitScale;
-            ModelMetrics.MatchStandingHeight(model,kind);
-            UnitTeamColor.Apply(model,kind,team);
-            UnitVariantViews.Decorate(model,kind,team);
-            // Future unit presentation hooks, when present, are applied like VisualFactory.Soldier.
-            var hook=typeof(VisualFactory).Assembly.GetType("RiskAI.CrossbowView")?.GetMethod("Apply",BindingFlags.Public|BindingFlags.Static);
-            if(hook!=null&&kind==UnitKind.Archer)hook.Invoke(null,new object[]{model});
+            UnitVariantViews.PreparePrefab(model,kind,team);
             VisualFactory.Ring(holder,.33f,.022f,VisualFactory.TeamMaterialColor(team));
         }
 
@@ -321,6 +316,19 @@ namespace RiskAI.Editor
             if(poser!=null&&riderView)poser.Invoke(riderView,new object[]{0f,0f,1f});
             Render(camera,readback,directory,prefix+"-reach-contact-side",reach.position+new Vector3(0,1.3f,centre*.5f),2.6f,8,90);
             Render(camera,readback,directory,prefix+"-reach-contact-rts",reach.position+new Vector3(0,1f,centre*.5f),3.6f,55,0);
+            // Same loadouts and calibration as a match, at shared scale on two teams.
+            var ranks=new GameObject("Infantry review").transform;
+            ranks.SetParent(root,false);
+            ranks.localPosition=new Vector3(6,0,-32);
+            var infantry=new[]{UnitKind.Footman,UnitKind.Archer,UnitKind.EliteRifleman,UnitKind.MarinePrivate,
+                UnitKind.Roarer,UnitKind.Mage,UnitKind.Medic};
+            for(int i=0;i<infantry.Length;i++)
+                for(int row=0;row<2;row++)
+                    Unit(ranks,infantry[i],row==0?0:1,new Vector3((i-3)*1.76f,0,row*2.7f),"Review "+infantry[i]);
+            SampleIdlePoses();
+            Render(camera,readback,directory,prefix+"-infantry",ranks.position+Vector3.up,3.75f,14,0);
+            Render(camera,readback,directory,prefix+"-infantry-rts",ranks.position+new Vector3(0,.8f,1.35f),4.4f,55,0);
+
             // Roarer vs Mage (and Medic, which shares the Mage base).
             var pair=new GameObject("Support review").transform;pair.SetParent(root,false);pair.localPosition=new Vector3(0,0,-18);
             Unit(pair,UnitKind.Mage,0,new Vector3(-1.2f,0,0),"Review mage");

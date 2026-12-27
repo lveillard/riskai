@@ -20,11 +20,7 @@ namespace RiskAI.Editor
             {
                 UnitKind kind=baseKinds[prepared];
                 string name=baseModels[prepared];
-                if(kind==UnitKind.Mortar)
-                {
-                    var cart=new GameObject("Mortar portrait model");VisualFactory.MortarModel(cart.transform,VisualFactory.TeamColor(0));
-                    RenderPortrait(cart,null,name);Object.DestroyImmediate(cart);continue;
-                }
+                if(kind==UnitKind.Mortar)continue;
                 string model = kind == UnitKind.Knight ? "Knight" : kind==UnitKind.Medic?"Mage":kind==UnitKind.MarinePrivate?"RogueHooded":name;
                 string path = Folder + model + ".fbx";
                 var importer = (ModelImporter)AssetImporter.GetAtPath(path);
@@ -65,108 +61,186 @@ namespace RiskAI.Editor
                 if(kind==UnitKind.MarinePrivate)
                     foreach(var part in visual.GetComponentsInChildren<Transform>(true))
                         if(part.name=="Rogue_Cape"||part.name=="Rogue_Head_Hooded")part.gameObject.SetActive(false);
-                var prefab = PrefabUtility.SaveAsPrefabAsset(root, "Assets/RiskAI/Resources/Units/" + name + ".prefab");
-                UnitTeamColor.Apply(root,kind,0);
-                if(kind==UnitKind.Archer)CrossbowView.Apply(visual);
-                if(kind==UnitKind.MarinePrivate)MarinePrivateView.Apply(visual,0);
-                RenderPortrait(root, animation, name, kind.ToString());
+                PrefabUtility.SaveAsPrefabAsset(root, "Assets/RiskAI/Resources/Units/" + name + ".prefab");
                 Object.DestroyImmediate(root);
             }
-            RenderVariantPortraitsOnly();
-            foreach(UnitKind kind in System.Enum.GetValues(typeof(UnitKind)))
-            {
-                if(UnitCatalog.Get(kind).Domain!=UnitDomain.Sea)continue;
-                var shipRoot=new GameObject(kind+" portrait");
-                NavalArt.CreateShipModel(shipRoot.transform,0,kind);
-                RenderPortrait(shipRoot,null,kind.ToString());
-                Object.DestroyImmediate(shipRoot);
-            }
-            AssetDatabase.Refresh(); AssetDatabase.SaveAssets(); Debug.Log("RISKAI_ART_OK");
+            RenderRoster();
+            AssetDatabase.SaveAssets(); Debug.Log("RISKAI_ART_OK");
         }
-        /// <summary>
-        /// Re-renders only the procedural/variant portraits (mounted knights, Roarer, General,
-        /// siege) without re-saving unit prefabs. Batch: -executeMethod RiskAI.Editor.RiskArtSetup.RenderVariantPortraits
-        /// </summary>
+        /// <summary>Rebuild all mobile unit icons without reimporting the source characters.</summary>
+        [MenuItem("RiskAI/Art/Render roster portraits")]
+        public static void RenderRoster()
+        {
+            foreach(UnitKind kind in System.Enum.GetValues(typeof(UnitKind)))
+                if(kind!=UnitKind.Tower)RenderUnit(kind);
+            // The unmounted base also has its own legacy fallback icon.
+            var guard=Object.Instantiate(Resources.Load<GameObject>("Units/RoyalGuard"));
+            try
+            {
+                UnitTeamColor.Apply(guard,UnitKind.Knight,0);
+                RenderPortrait(guard,guard.GetComponentInChildren<Animation>(),"RoyalGuard",UnitKind.Knight);
+            }
+            finally
+            {
+                Object.DestroyImmediate(guard);
+            }
+            AssetDatabase.Refresh();
+            Debug.Log("RISKAI_ROSTER_PORTRAITS_OK");
+        }
+
         public static void RenderVariantPortraits()
         {
-            RenderVariantPortraitsOnly();
-            AssetDatabase.Refresh(); AssetDatabase.SaveAssets(); Debug.Log("RISKAI_VARIANT_PORTRAITS_OK");
+            var variants=new System.Collections.Generic.List<UnitKind>();
+            UnitVariantViews.CollectVariantPortraits(variants);
+            RenderUnit(UnitKind.Knight);
+            foreach(var kind in variants)RenderUnit(kind);
+            AssetDatabase.Refresh();
+            Debug.Log("RISKAI_VARIANT_PORTRAITS_OK");
         }
-        static void RenderVariantPortraitsOnly()
+
+        static void RenderUnit(UnitKind kind)
         {
-            var mountedRoot=new GameObject("Original mounted portrait");
-            MountedKnightView.Create(mountedRoot.transform,0);
-            RenderPortrait(mountedRoot,null,"MountedKnight");
-            Object.DestroyImmediate(mountedRoot);
-            var variantKinds=new System.Collections.Generic.List<UnitKind>();
-            UnitVariantViews.CollectVariantPortraits(variantKinds);
-            foreach(UnitKind kind in variantKinds)
+            var root=new GameObject(kind+" portrait");
+            try
             {
-                var variantRoot=new GameObject(kind+" portrait model");Animation variantAnimation=null;
-                if(MountedKnightView.IsMounted(kind))MountedKnightView.CreateVariant(variantRoot.transform,0,kind);
-                else if(kind==UnitKind.Artillery)UnitVariantViews.ArtilleryModel(variantRoot.transform,VisualFactory.TeamColor(0));
-                else if(kind==UnitKind.Tank)UnitVariantViews.TankModel(variantRoot.transform,VisualFactory.TeamColor(0));
+                ref readonly var unit=ref UnitCatalog.Get(kind);
+                var team=VisualFactory.TeamColor(0);
+                if(unit.Domain==UnitDomain.Sea)NavalArt.CreateShipModel(root.transform,0,kind);
+                else if(MountedKnightView.IsMounted(kind))MountedKnightView.CreateVariant(root.transform,0,kind);
+                else if(kind==UnitKind.Artillery)UnitVariantViews.ArtilleryModel(root.transform,team);
+                else if(kind==UnitKind.Tank)UnitVariantViews.TankModel(root.transform,team);
+                else if(kind==UnitKind.Mortar)VisualFactory.MortarModel(root.transform,team);
                 else
                 {
-                    var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/RiskAI/Resources/Units/"+UnitCatalog.Get(kind).Model+".prefab");
+                    var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/RiskAI/Resources/Units/"+unit.Model+".prefab");
                     if(!prefab)throw new System.InvalidOperationException("Missing base prefab for "+kind);
-                    var visual=(GameObject)Object.Instantiate(prefab,variantRoot.transform,false);
-                    UnitTeamColor.Apply(visual,kind,0);UnitVariantViews.Decorate(visual,kind,0);
-                    variantAnimation=visual.GetComponentInChildren<Animation>();
+                    var model=Object.Instantiate(prefab,root.transform,false);
+                    model.transform.localScale*=VisualMetrics.UnitScale;
+                    var weapon=UnitVariantViews.PreparePrefab(model,kind,0);
+                    if(kind!=UnitKind.Medic)weapon.Aim(1);
                 }
-                RenderPortrait(variantRoot,variantAnimation,UnitCatalog.Get(kind).PortraitName);
-                Object.DestroyImmediate(variantRoot);
+                RenderPortrait(root,root.GetComponentInChildren<Animation>(),unit.PortraitName,kind);
+            }
+            finally
+            {
+                foreach(var owner in root.GetComponentsInChildren<GeneratedResourceOwner>(true))owner.DisposeOwnedResources();
+                Object.DestroyImmediate(root);
             }
         }
-        /// <summary>Frames the whole model (upper part only when <paramref name="upperFraction"/> &lt; 1) with a small margin.</summary>
-        static void FitPortrait(Camera camera, GameObject root, float upperFraction, Vector3 view)
+
+        // A batch render does not advance the skinning system between SampleAnimation
+        // and Camera.Render. Freeze that exact pose for both framing and drawing.
+        static void Pose(GameObject root,Animation animation,UnitKind kind)
         {
-            var bounds = new Bounds(); bool found = false;
-            foreach (var renderer in root.GetComponentsInChildren<Renderer>())
+            if(!animation)return;
+            ref readonly var unit=ref UnitCatalog.Get(kind);
+            bool aiming=kind is UnitKind.EliteRifleman or UnitKind.MarinePrivate or UnitKind.Archer;
+            var state=animation[aiming?unit.AttackClip:"Idle"];
+            if(state)state.clip.SampleAnimation(animation.gameObject,aiming?state.length*unit.AttackContact:.3f);
+            var owner=GeneratedResourceOwner.For(root.transform);
+            foreach(var skin in root.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
-                if (!PortraitFraming.FramesRenderer(renderer)) continue;
-                if (!found) { bounds = renderer.bounds; found = true; } else bounds.Encapsulate(renderer.bounds);
+                if(!PortraitFraming.FramesRenderer(skin))continue;
+                var mesh=owner.Track(new Mesh());
+                skin.BakeMesh(mesh,true);
+                var pose=new GameObject(skin.name+" posed");
+                pose.transform.SetParent(skin.transform,false);
+                pose.AddComponent<MeshFilter>().sharedMesh=mesh;
+                pose.AddComponent<MeshRenderer>().sharedMaterials=skin.sharedMaterials;
+                skin.enabled=false;
             }
-            if (!found) return;
-            if (upperFraction < 1)
-            {
-                float bottom = bounds.max.y - bounds.size.y * upperFraction;
-                bounds.SetMinMax(new Vector3(bounds.min.x, bottom, bounds.min.z), bounds.max);
-            }
-            var direction = view.normalized;
-            camera.transform.position = bounds.center + direction * 8; camera.transform.LookAt(bounds.center);
-            float halfX = 0, halfY = 0;
-            for (int corner = 0; corner < 8; corner++)
-            {
-                var point = new Vector3((corner & 1) == 0 ? bounds.min.x : bounds.max.x, (corner & 2) == 0 ? bounds.min.y : bounds.max.y, (corner & 4) == 0 ? bounds.min.z : bounds.max.z);
-                var local = camera.transform.InverseTransformPoint(point);
-                halfX = Mathf.Max(halfX, Mathf.Abs(local.x)); halfY = Mathf.Max(halfY, Mathf.Abs(local.y));
-            }
-            camera.orthographicSize = Mathf.Max(halfX, halfY) * 1.06f;
         }
-        static void RenderPortrait(GameObject root, Animation animation, string name, string framingName = null)
+
+        // Project the visible geometry, avoiding animation envelopes and the
+        // large empty corners of world-aligned bounds around diagonal weapons.
+        static void FitPortrait(Camera camera,GameObject root,float upperFraction,Vector3 view)
         {
-            foreach (var child in root.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = 31;
-            root.transform.position = Vector3.down * 1000;
-            if (animation && animation["Idle"]) animation["Idle"].clip.SampleAnimation(animation.gameObject, .3f);
-            var cameraObject = new GameObject("Portrait camera");
-            var camera = cameraObject.AddComponent<Camera>(); camera.cullingMask = 1 << 31;
-            camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.075f,.085f,.09f);
-            var frame = PortraitFraming.For(framingName ?? name);
-            camera.orthographic = true; camera.orthographicSize = frame.OrthographicSize;
-            Vector3 focus = root.transform.position + Vector3.up * frame.FocusHeight;
-            camera.transform.position = focus + frame.Offset; camera.transform.LookAt(focus);
-            if (frame.Refit)
-                FitPortrait(camera, root, frame.UpperFraction, frame.RefitOffset);
-            var keyObject = new GameObject("Portrait light"); var key = keyObject.AddComponent<Light>();
-            key.type = LightType.Directional; key.intensity = 1.8f; key.cullingMask = 1 << 31; key.transform.rotation = Quaternion.Euler(35, -30, 0);
-            var output = new RenderTexture(192, 192, 24); camera.targetTexture = output;
-            camera.Render();camera.Render();camera.Render(); var previous = RenderTexture.active; RenderTexture.active = output;
-            var image = new Texture2D(192, 192, TextureFormat.RGB24, false); image.ReadPixels(new Rect(0, 0, 192, 192), 0, 0); image.Apply();
-            File.WriteAllBytes("Assets/RiskAI/Resources/Portraits/" + name + ".png", image.EncodeToPNG());
-            RenderTexture.active = previous; camera.targetTexture = null;
-            Object.DestroyImmediate(image); output.Release(); Object.DestroyImmediate(output);
-            Object.DestroyImmediate(cameraObject); Object.DestroyImmediate(keyObject);
+            var lens=camera.transform;
+            lens.position=root.transform.position+view.normalized*40;
+            lens.LookAt(root.transform.position);
+            var bounds=new Bounds();
+            bool found=false;
+            foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>())
+            {
+                if(!PortraitFraming.FramesRenderer(renderer)||!renderer.TryGetComponent(out MeshFilter filter))continue;
+                var mesh=filter.sharedMesh;
+                if(!mesh)continue;
+                var project=lens.worldToLocalMatrix*renderer.localToWorldMatrix;
+                void Include(Vector3 vertex)
+                {
+                    var point=project.MultiplyPoint3x4(vertex);
+                    if(!found){bounds=new Bounds(point,Vector3.zero);found=true;}
+                    else bounds.Encapsulate(point);
+                }
+                if(mesh.isReadable)
+                {
+                    foreach(var vertex in mesh.vertices)Include(vertex);
+                }
+                else
+                {
+                    var b=mesh.bounds;
+                    for(int i=0;i<8;i++)
+                        Include(new Vector3((i&1)==0?b.min.x:b.max.x,(i&2)==0?b.min.y:b.max.y,(i&4)==0?b.min.z:b.max.z));
+                }
+            }
+            if(!found)throw new System.InvalidOperationException("Empty portrait for "+root.name);
+            float height=bounds.size.y*upperFraction;
+            lens.position+=lens.right*bounds.center.x+lens.up*(bounds.max.y-height*.5f);
+            camera.orthographicSize=.54f*Mathf.Max(bounds.size.x,height);
+        }
+
+        static void RenderPortrait(GameObject root,Animation animation,string name,UnitKind kind)
+        {
+            Pose(root,animation,kind);
+            foreach(var child in root.GetComponentsInChildren<Transform>(true))child.gameObject.layer=31;
+            root.transform.position=Vector3.down*1000;
+            var cameraObject=new GameObject("Portrait camera");
+            var camera=cameraObject.AddComponent<Camera>();
+            var output=new RenderTexture(192,192,24){antiAliasing=4};
+            var image=new Texture2D(192,192,TextureFormat.RGB24,false);
+            var previous=RenderTexture.active;
+            try
+            {
+                camera.cullingMask=1<<31;
+                camera.clearFlags=CameraClearFlags.SolidColor;
+                camera.backgroundColor=new Color(.095f,.133f,.177f);
+                camera.orthographic=true;
+                camera.targetTexture=output;
+                var frame=PortraitFraming.For(name);
+                var view=frame.Refit?frame.RefitOffset:frame.Offset;
+                bool aiming=kind is UnitKind.EliteRifleman or UnitKind.MarinePrivate or UnitKind.Archer;
+                if(aiming)view=new Vector3(1.37f,.33f,.92f);
+                if(kind==UnitKind.Footman)view.x=-view.x;
+                FitPortrait(camera,root,frame.Refit?frame.UpperFraction:1,view);
+                LightAt(34,-145,1.55f,new Color(1,.93f,.81f));
+                LightAt(28,30,1.25f,new Color(.68f,.84f,1));
+                camera.Render();
+                camera.Render();
+                RenderTexture.active=output;
+                image.ReadPixels(new Rect(0,0,192,192),0,0);
+                image.Apply();
+                File.WriteAllBytes("Assets/RiskAI/Resources/Portraits/"+name+".png",image.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active=previous;
+                camera.targetTexture=null;
+                Object.DestroyImmediate(image);
+                output.Release();
+                Object.DestroyImmediate(output);
+                Object.DestroyImmediate(cameraObject);
+            }
+
+            void LightAt(float pitch,float yaw,float intensity,Color color)
+            {
+                var light=new GameObject("Portrait light").AddComponent<Light>();
+                light.transform.SetParent(cameraObject.transform,false);
+                light.type=LightType.Directional;
+                light.intensity=intensity;
+                light.color=color;
+                light.cullingMask=1<<31;
+                light.transform.rotation=Quaternion.Euler(pitch,yaw,0);
+            }
         }
     }
 }

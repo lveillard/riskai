@@ -265,13 +265,8 @@ namespace RiskAI
             {
                 var model=Object.Instantiate(prefab,root,false);
                 model.transform.localScale*=VisualMetrics.UnitScale;
-                // Swap the weapon before calibrating so the standing height measures the rendered crossbow.
-                if(soldier.Kind==UnitKind.Archer)CrossbowView.Apply(model);
-                ModelMetrics.MatchStandingHeight(model,soldier.Kind);
-                UnitTeamColor.Apply(model,soldier.Kind,soldier.Team);
-                if(soldier.Kind==UnitKind.MarinePrivate)MarinePrivateView.Apply(model,soldier.Team);
-                UnitVariantViews.Decorate(model,soldier.Kind,soldier.Team);
-                soldier.gameObject.AddComponent<SoldierAnimator>().Initialize(soldier,model);
+                var longWeapon=UnitVariantViews.PreparePrefab(model,soldier.Kind,soldier.Team);
+                soldier.gameObject.AddComponent<SoldierAnimator>().Initialize(soldier,model,longWeapon);
                 Ring(root,Mathf.Max(.33f,UnitCatalog.Get(soldier.Kind).CollisionRadius*1.1f),.022f,team);return;
             }
             Color metal=new Color(.71f,.75f,.77f), leather=new Color(.25f,.18f,.13f), skin=new Color(.83f,.63f,.43f);
@@ -349,22 +344,8 @@ namespace RiskAI
         public static void MortarModel(Transform root,Color team) => MortarModel(root,team,null);
         public static void MortarModel(Transform root,Color team,Soldier soldier)
         {
-            // Restore the compact wheeled mortar silhouette used by the original prototype.
-            // It still participates in the shared strategic LOD like every other unit.
-            Color metal=new Color(.52f,.56f,.61f),wood=new Color(.32f,.19f,.09f);
-            Shape(root,PrimitiveType.Cube,"Oak carriage",new Vector3(0,.42f,0),new Vector3(.86f,.24f,.94f),wood);
-            Shape(root,PrimitiveType.Cube,"Faction panel",new Vector3(0,.56f,-.28f),new Vector3(.78f,.16f,.16f),team);
-            for(int side=-1;side<=1;side+=2)
-            {
-                SpokedWheel(root,"Iron bound wheel",new Vector3(side*.53f,.34f,0),.33f,.11f,6,wood,new Color(.20f,.21f,.22f));
-                var hub=Shape(root,PrimitiveType.Cylinder,"Iron wheel hub",new Vector3(side*.63f,.34f,0),new Vector3(.18f,.025f,.18f),metal);
-                hub.transform.localRotation=Quaternion.Euler(0,0,90);
-            }
-            var pivot=new GameObject("Mortar barrel");pivot.transform.SetParent(root,false);pivot.transform.localPosition=new Vector3(0,.54f,.03f);pivot.transform.localRotation=Quaternion.Euler(43,0,0);
-            Shape(pivot.transform,PrimitiveType.Cylinder,"Cast iron tube",new Vector3(0,.35f,0),new Vector3(.36f,.43f,.36f),metal);
-            Shape(pivot.transform,PrimitiveType.Cylinder,"Brass muzzle rim",new Vector3(0,.75f,0),new Vector3(.44f,.065f,.44f),new Color(.57f,.43f,.21f));
-            Shape(pivot.transform,PrimitiveType.Cylinder,"Bore",new Vector3(0,.818f,0),new Vector3(.31f,.003f,.31f),new Color(.025f,.026f,.023f));
-            if(soldier)soldier.Weapon=pivot.transform;
+            var pivot=SiegeArt.Mortar(root,team);
+            if(soldier)soldier.Weapon=pivot;
         }
         public static void Impact(Vector3 point, Color color, float size) => Impact(point, color, size, AttackKind.Piercing);
         public static void Impact(Vector3 point, AttackKind attack, float size)
