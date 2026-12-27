@@ -148,9 +148,13 @@ namespace RiskAI.Tests
             VisualFactory.InstantProjectileView(from,to,ProjectileLook.Bolt);
             var tracer=Object.FindObjectsByType<ArrowFlight>(FindObjectsInactive.Exclude).Single();
             Assert.That(tracer.GetComponent<MeshFilter>().sharedMesh.name,Is.EqualTo("Combat Round"));
+            // Force one actual slow frame. Time scale and capture rate do not
+            // control the unscaled clock used by presentation-only flights.
+            System.Threading.Thread.Sleep(120);
             yield return null;
+            Assert.That(Time.unscaledDeltaTime,Is.GreaterThan(.085f));
             Assert.That(tracer.gameObject.activeSelf,Is.True);
-            Assert.That(tracer.transform.position.x,Is.InRange(from.x,to.x-.001f));
+            Assert.That(tracer.transform.position.x,Is.EqualTo((from.x+to.x)*.5f).Within(.001f));
             Assert.That(tracer.transform.position.y,Is.EqualTo(from.y));
             yield return new WaitForSecondsRealtime(.2f);
             Assert.That(tracer.gameObject.activeSelf,Is.False);
@@ -219,7 +223,12 @@ namespace RiskAI.Tests
             var start=new Vector3(280,2,280);
             int Fire(float distance)=>combat.FireWeapon(start,start+Vector3.right*distance,null,0,0,null,weapon);
             int resolved=combat.ResolvedProjectiles;
-            int first=Fire(.1f),slow=Fire(20),interrupted=Fire(.1f),tail=Fire(30),added=0;
+            var target=battle.Units.First(u=>u&&u.Team==PlayerRules.NeutralTeam);
+            battle.RegisterTarget(target);
+            float healthBefore=target.Health;
+            int first=Fire(.1f),slow=Fire(20);
+            int interrupted=combat.FireWeapon(target.AimPoint-Vector3.right*.1f,target.AimPoint,target,12,0,null,weapon);
+            int tail=Fire(30),added=0;
             void Observe(Vector3 point,AttackKind attack,float radius,ImpactKind kind,CombatTarget source)
             {
                 if(combat.ResolvedProjectiles!=resolved+2)return;
@@ -232,6 +241,8 @@ namespace RiskAI.Tests
             Assert.That(combat.ActiveProjectileCount,Is.EqualTo(3));
             Assert.That(combat.TryGetProjectile(first,out _),Is.False);
             Assert.That(combat.TryGetProjectile(interrupted,out _),Is.False);
+            float afterHit=target.Health;
+            Assert.That(afterHit,Is.LessThan(healthBefore));
             Assert.That(combat.TryGetProjectile(slow,out var state),Is.True);
             Assert.That(state.Progress,Is.GreaterThan(0));
             Assert.That(combat.TryGetProjectile(tail,out state),Is.True);
@@ -241,6 +252,7 @@ namespace RiskAI.Tests
             combat.Tick(10f);
             Assert.That(combat.ActiveProjectileCount,Is.Zero);
             Assert.That(combat.ResolvedProjectiles,Is.EqualTo(resolved+5));
+            Assert.That(target.Health,Is.EqualTo(afterHit));
         }
 
         [UnityTest]
